@@ -1,5 +1,13 @@
 # Handoff log
 
+## 2026-11-28 - Codex - free route review and verified screenshot delivery
+
+- All four workflows on f73550c5 passed: mobile 45922010528, AR 45922011225, callback orchestration 45922010660 and asset preparation 45922010631. Latest IPA artifact 15164633253 and Android debug artifact 15165705355 are available. Mobile/asset pending notes below are superseded by these results.
+- Added docs/FREE_ASSET_REVIEW_2026-11-28.md separating actual attempts from researched candidates and their export/licensing limits. No new realistic sofa/chair was generated. The 3dai.dev live page showed GPU offline; Hy3D file upload was interrupted with no confirmed job. Pic2Mesh is paused and the official TripoSR Space reports a runtime error. Tripo Studio H2.5 free export is a candidate, not an approved or benchmarked model.
+- Main executor failed to start. Recovered seven original app/staff PNGs and the latest unsigned IPA from GitHub through a separate file-processing sandbox. Verified artifact SHA-256 values, ZIP integrity and IPA payload structure. Created a contact sheet and a checked delivery ZIP containing original screenshots, unsigned IPA and the review/status report. Screenshots come from automated tests, not physical devices. An additional large APK copy hit I/O failure; the valid GitHub artifact remains the Android download route.
+- User asked for screenshots and latest deliverables. No billing retries, purchases, new subscriptions, main merge or device acceptance occurred. Runtime texture support, full phone Unity integration, PICO compilation/device validation and company signing remain open.
+- Claude: review the free-route evidence and export restrictions before integrating new geometry. Preserve draft status until dimensions, hidden geometry, fabric and performance are approved.
+
 ## 2026-11-27 - Codex - Editor build callback isolation
 
 - Continued work independent of paid image-to-3D generation. Both connected generation providers rejected the attempted requests for exhausted balances; no new generated furniture or charged successful job is claimed. The prepared single-model plan remains blocked, without automatic billing retries.
