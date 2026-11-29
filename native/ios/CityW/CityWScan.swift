@@ -67,10 +67,15 @@ private struct CityWScanCapture: UIViewRepresentable {
         if !coordinator.stopped { view.captureSession.stop() }
     }
 
+    @objc(CityWRoomCaptureCoordinator)
     final class Coordinator: NSObject, RoomCaptureViewDelegate {
         let complete: ((Double, Double)?) -> Void
         var stopped = false
         init(complete: @escaping ((Double, Double)?) -> Void) { self.complete = complete }
+
+        // Each capture needs a live completion closure supplied by its SwiftUI view.
+        required init?(coder: NSCoder) { return nil }
+        func encode(with coder: NSCoder) {}
 
         func captureView(shouldPresent roomDataForProcessing: CapturedRoomData, error: Error?) -> Bool {
             if error != nil { DispatchQueue.main.async { self.complete(nil) }; return false }
