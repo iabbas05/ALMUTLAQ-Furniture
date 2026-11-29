@@ -27,7 +27,7 @@ manual entry for a rectangular area of the room.
 - The planner hero image is a Blender render of an illustrative CityW room.
 - `cityw-demo://product/23_88_1` opens the product in the app for testing.
   Website routing requires an approved domain and Apple Associated Domains.
-- Favorites and saved rooms stay on this device. Shopping opens the CityW storefront in an in-app Safari controller. The cart, checkout, account and orders use the retailer session. An official sofa can be added by quantity from its detail page or a saved room. Demo furniture is planning-only. Old local selections appear under More for explicit transfer.
+- Favorites and saved rooms stay on this device. The Shop tab loads live products with native search, pagination and prices. Registration, login, order history, cart and hosted checkout share the app’s persistent WebKit session. The cart, checkout, account and orders use the retailer session. An official sofa can be added by quantity from its detail page or a saved room. Demo furniture is planning-only. Old local selections appear under More for explicit transfer.
 - Design follows the approved petrol-blue CityW mockups. Compare running app
   screenshots before signing off on a visual match.
 

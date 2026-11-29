@@ -1,5 +1,5 @@
 import SwiftUI
-import SafariServices
+import Foundation
 
 enum CityWDesign {
     static let teal = Color(red: 0.02, green: 0.34, blue: 0.34)
@@ -57,25 +57,22 @@ struct CityWPhoto: View {
 enum CityWStore {
     static let root = URL(string: "https://cityw.com.sa/")!
     static let cart = root.appendingPathComponent("cart/")
-    static let shop = root.appendingPathComponent("shop/")
-    static let account = root.appendingPathComponent("my-account/")
+    static let shop = root.appendingPathComponent("ar/shop/")
+    static let account = root.appendingPathComponent("ar/my-account/")
 
     static func add(_ product: CityWProduct, quantity: Int = 1, checkout: Bool = false) -> URL? {
         guard product.id == "23_88_1", quantity > 0 else { return nil }
+        return add(id: 314057, quantity: quantity, checkout: checkout)
+    }
+
+    static func add(id: Int, quantity: Int, checkout: Bool = false) -> URL? {
+        guard id > 0, quantity > 0 else { return nil }
         var url = URLComponents(url: checkout ? root.appendingPathComponent("checkout/") : cart,
                                 resolvingAgainstBaseURL: false)
-        url?.queryItems = [URLQueryItem(name: "add-to-cart", value: "314057"),
+        url?.queryItems = [URLQueryItem(name: "add-to-cart", value: String(id)),
                            URLQueryItem(name: "quantity", value: String(quantity))]
         return url?.url
     }
-}
-
-private struct CityWStoreBrowser: UIViewControllerRepresentable {
-    let url: URL
-    func makeUIViewController(context: Context) -> SFSafariViewController {
-        SFSafariViewController(url: url)
-    }
-    func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 }
 
 struct CityWStoreButton: View {
@@ -86,7 +83,7 @@ struct CityWStoreButton: View {
 
     var body: some View {
         Button { presented = true } label: { Label(title, systemImage: icon) }
-            .sheet(isPresented: $presented) { CityWStoreBrowser(url: url).ignoresSafeArea() }
+            .sheet(isPresented: $presented) { CityWCommercePage(title: title, url: url) }
     }
 }
 
@@ -113,8 +110,7 @@ struct CityWRoot: View {
                                openPlanner: { tab = .rooms })
             }.tabItem { Label("الرئيسية", systemImage: "house") }.tag(ShopTab.home)
             NavigationStack {
-                CityWCatalogue(home: false, favorites: favorites, toggle: toggle,
-                               openPlanner: { tab = .rooms })
+                CityWLiveShop()
             }.tabItem { Label("تسوق", systemImage: "bag") }.tag(ShopTab.shop)
             NavigationStack {
                 if let store {
@@ -137,6 +133,7 @@ struct CityWRoot: View {
             NavigationStack {
                 List {
                     CityWStoreButton(title: "السلة", icon: "cart", url: CityWStore.cart)
+                    CityWStoreButton(title: "إنشاء حساب", icon: "person.badge.plus", url: CityWStore.account.appending(queryItems: [URLQueryItem(name: "action", value: "register")]))
                     CityWStoreButton(title: "حسابي وطلباتي", icon: "person", url: CityWStore.account)
                     if !bag.isEmpty {
                         Section("اختياراتك من النسخة السابقة") {
@@ -151,8 +148,8 @@ struct CityWRoot: View {
                         }
                     }
                     CityWStoreButton(title: "متجر CityW", icon: "globe", url: CityWStore.root)
-                }.navigationTitle("المزيد")
-            }.tabItem { Label("المزيد", systemImage: "square.grid.2x2") }.tag(ShopTab.more)
+                }.navigationTitle("حسابي")
+            }.tabItem { Label("حسابي", systemImage: "person") }.tag(ShopTab.more)
         }
         .task { initializeStore() }
         .onOpenURL { url in
