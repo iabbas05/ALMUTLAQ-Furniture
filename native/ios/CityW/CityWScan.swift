@@ -1,9 +1,11 @@
+import ARKit
 import AVFoundation
 import RoomPlan
 import SwiftUI
 import simd
 
 struct CityWScanScreen: View {
+    var session: ARSession? = nil
     let apply: (Double, Double) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var permitted = false
@@ -14,7 +16,7 @@ struct CityWScanScreen: View {
         NavigationStack {
             ZStack {
                 if permitted {
-                    CityWScanCapture(stop: stop) { result in
+                    CityWScanCapture(stop: stop, session: session) { result in
                         if let (width, depth) = result { apply(width, depth) } else { failed = true }
                     }.ignoresSafeArea(edges: .bottom)
                 } else {
@@ -47,11 +49,12 @@ struct CityWScanScreen: View {
 
 private struct CityWScanCapture: UIViewRepresentable {
     let stop: Bool
+    let session: ARSession?
     let complete: ((Double, Double)?) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(complete: complete) }
     func makeUIView(context: Context) -> RoomCaptureView {
-        let view = RoomCaptureView(frame: .zero)
+        let view = session.map { RoomCaptureView(frame: .zero, arSession: $0) } ?? RoomCaptureView(frame: .zero)
         view.delegate = context.coordinator
         view.captureSession.run(configuration: .init())
         return view
@@ -59,7 +62,7 @@ private struct CityWScanCapture: UIViewRepresentable {
     func updateUIView(_ view: RoomCaptureView, context: Context) {
         if stop && !context.coordinator.stopped {
             context.coordinator.stopped = true
-            view.captureSession.stop()
+            view.captureSession.stop(pauseARSession: session == nil)
         }
     }
     static func dismantleUIView(_ view: RoomCaptureView, coordinator: Coordinator) {

@@ -30,7 +30,7 @@ struct CityWProduct: Identifiable, Hashable {
 
     static let all = [
         Self(id: "23_88_1", name: "كنبة قماش ٣ مقاعد بلون بيج", photo: "cityw-sofa",
-             category: "غرف المعيشة", width: 2.5, depth: 0.94, height: 0.86, official: true),
+             category: "غرف المعيشة", width: 2.30, depth: 1.01, height: 0.78, official: true),
         Self(id: "DEMO-TABLE", name: "طاولة وسط خشبية", photo: "cityw-table",
              category: "الطاولات", width: 1.01, depth: 0.66, height: 0.37, official: false),
         Self(id: "DEMO-BENCH", name: "طاولة تلفزيون", photo: "cityw-bench",
@@ -135,6 +135,7 @@ struct CityWRoot: View {
                     CityWStoreButton(title: "السلة", icon: "cart", url: CityWStore.cart)
                     CityWStoreButton(title: "إنشاء حساب", icon: "person.badge.plus", url: CityWStore.account.appending(queryItems: [URLQueryItem(name: "action", value: "register")]))
                     CityWStoreButton(title: "حسابي وطلباتي", icon: "person", url: CityWStore.account)
+                    NavigationLink("اختبار الحساب والخصم") { CityWDemoAccount() }
                     if !bag.isEmpty {
                         Section("اختياراتك من النسخة السابقة") {
                             ForEach(CityWProduct.all.filter { bag.contains($0.id) }) { product in

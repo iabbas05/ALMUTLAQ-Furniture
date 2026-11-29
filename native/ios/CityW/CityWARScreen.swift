@@ -1,124 +1,203 @@
 import ARKit
 import AVFoundation
 import RealityKit
+import RoomPlan
 import SwiftUI
 
 struct CityWARScreen: View {
     let product: CityWProduct
+    var scanFirst = false
     @Environment(\.dismiss) private var dismiss
-    @State private var permitted = false
+    @State private var session: ARSession?
+    @State private var scanning = false
+    @State private var scanningAvailable = false
+    @State private var scanSize: String?
     @State private var unavailable = false
-    @State private var placed = false
-    @State private var rotation: Float = 0
-    @State private var reset = 0
+    @State private var chosen: CityWProduct?
+    @State private var command = Command()
+    @State private var hasSelection = false
+
+    struct Command: Equatable {
+        var id = UUID()
+        var action: Action = .none
+        enum Action { case none, rotate, remove }
+    }
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            if permitted {
-                CityWARCamera(product: product, rotation: rotation, reset: reset, placed: $placed)
+            if let session, !scanning {
+                CityWARCamera(session: session, product: chosen ?? product, command: command, selected: $hasSelection)
                     .ignoresSafeArea()
             } else if unavailable {
-                VStack(spacing: 12) {
-                    Image(systemName: "camera.slash").font(.largeTitle)
-                    Text("تجربة الكاميرا تحتاج جهازًا يدعم الواقع المعزز وإذن الكاميرا.")
-                        .multilineTextAlignment(.center)
-                }.foregroundStyle(.white).padding()
-            } else {
-                ProgressView().tint(.white)
-            }
-            VStack {
+                Text("الكاميرا غير متاحة. تأكد من إذن الكاميرا في الإعدادات.")
+                    .foregroundStyle(.white).padding()
+            } else { ProgressView().tint(.white) }
+            VStack(alignment: .leading) {
                 HStack {
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark").frame(width: 44, height: 44)
-                    }.accessibilityLabel("إغلاق")
+                    Button("إغلاق") { dismiss() }
                     Spacer()
-                    Text("عرض في الواقع المعزز").font(.headline).padding(12)
-                }.background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+                    Text("Camera Room").bold()
+                    if scanningAvailable && session != nil {
+                        Button("مسح LiDAR") { hasSelection = false; scanSize = nil; scanning = true }
+                    }
+                }.padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
                 Spacer()
-                if permitted {
-                    VStack(spacing: 12) {
-                        Text(placed ? product.name : "حرّك الكاميرا، ثم اضغط على الأرض لوضع القطعة")
-                            .font(.subheadline.bold()).multilineTextAlignment(.center)
+                if session != nil && !scanning {
+                    VStack(alignment: .leading, spacing: 8) {
+                        if let scanSize { Text(scanSize).font(.caption) }
+                        Text("اختر قطعة والمس الأرضية لإضافتها. اسحب القطعة لتحريكها.").font(.subheadline)
+                        ScrollView(.horizontal) {
+                            HStack {
+                                ForEach(CityWProduct.all) { item in
+                                    Button { chosen = item } label: {
+                                        Text(item.name).lineLimit(1)
+                                            .fontWeight((chosen ?? product).id == item.id ? .bold : .regular)
+                                    }.buttonStyle(.bordered)
+                                }
+                            }
+                        }
                         HStack {
-                            Button { rotation += .pi / 8 } label: { Label("تدوير", systemImage: "rotate.right") }
-                            Button { reset += 1 } label: { Label("إعادة الوضع", systemImage: "scope") }
-                        }.buttonStyle(.bordered).disabled(!placed)
-                    }.padding(14).frame(maxWidth: .infinity)
+                            Button { command = Command(action: .rotate) } label: { Label("تدوير", systemImage: "rotate.right") }
+                            Button(role: .destructive) { command = Command(action: .remove) } label: { Label("حذف", systemImage: "trash") }
+                        }.buttonStyle(.bordered).disabled(!hasSelection)
+                    }.padding().frame(maxWidth: .infinity, alignment: .leading)
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
                 }
             }.padding()
         }
         .task {
+            guard session == nil else { return }
             guard ARWorldTrackingConfiguration.isSupported else { unavailable = true; return }
-            permitted = await AVCaptureDevice.requestAccess(for: .video)
-            unavailable = !permitted
+            let granted = await AVCaptureDevice.requestAccess(for: .video)
+            guard !Task.isCancelled else { return }
+            guard granted else { unavailable = true; return }
+            scanningAvailable = RoomCaptureSession.isSupported
+            if scanFirst && scanningAvailable { scanning = true }
+            session = ARSession()
         }
+        .fullScreenCover(isPresented: $scanning) {
+            if let session {
+                CityWScanScreen(session: session) { width, depth in
+                    scanSize = "مقاسات المسح: " + width.formatted(.number.precision(.fractionLength(2))) +
+                               " × " + depth.formatted(.number.precision(.fractionLength(2))) + " م"
+                    scanning = false
+                }
+            }
+        }
+        .onDisappear { if !scanning { session?.pause() } }
     }
 }
 
 private struct CityWARCamera: UIViewRepresentable {
+    let session: ARSession
     let product: CityWProduct
-    let rotation: Float
-    let reset: Int
-    @Binding var placed: Bool
+    let command: CityWARScreen.Command
+    @Binding var selected: Bool
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
-
     func makeUIView(context: Context) -> ARView {
         let view = ARView(frame: .zero, cameraMode: .ar, automaticallyConfigureSession: false)
+        view.session = session
         let config = ARWorldTrackingConfiguration()
         config.planeDetection = .horizontal
         view.session.run(config)
-        view.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator,
-                                                         action: #selector(Coordinator.place(_:))))
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.place(_:)))
+        let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.drag(_:)))
+        pan.maximumNumberOfTouches = 1
+        tap.require(toFail: pan)
+        view.addGestureRecognizer(tap)
+        view.addGestureRecognizer(pan)
         return view
     }
 
     func updateUIView(_ view: ARView, context: Context) {
         let coordinator = context.coordinator
         coordinator.parent = self
-        if coordinator.lastReset != reset {
-            coordinator.lastReset = reset
-            if let old = coordinator.anchor { view.scene.removeAnchor(old) }
-            coordinator.anchor = nil
-            coordinator.model = nil
-            Task { @MainActor in placed = false }
+        guard coordinator.lastCommand != command.id else { return }
+        coordinator.lastCommand = command.id
+        guard let item = coordinator.current else { return }
+        switch command.action {
+        case .none: break
+        case .rotate: item.orientation *= simd_quatf(angle: .pi / 8, axis: [0, 1, 0])
+        case .remove:
+            item.removeFromParent()
+            coordinator.current = nil
+            Task { @MainActor in selected = false }
         }
-        coordinator.model?.orientation = simd_quatf(angle: rotation, axis: [0, 1, 0])
     }
-
-    static func dismantleUIView(_ view: ARView, coordinator: Coordinator) { view.session.pause() }
 
     @MainActor final class Coordinator: NSObject {
         var parent: CityWARCamera
-        var lastReset = 0
-        var anchor: AnchorEntity?
-        var model: Entity?
-        init(_ parent: CityWARCamera) { self.parent = parent }
+        var lastCommand: UUID
+        var current: Entity?
+        var dragging: Entity?
+        var dragOffset: SIMD3<Float> = .zero
+        private let root = AnchorEntity(world: SIMD3<Float>.zero)
 
-        @objc func place(_ tap: UITapGestureRecognizer) {
-            guard let view = tap.view as? ARView,
-                  let hit = view.raycast(from: tap.location(in: view),
-                                         allowing: .existingPlaneGeometry, alignment: .horizontal).first
-            else { return }
-            if let anchor { view.scene.removeAnchor(anchor) }
-            let t = hit.worldTransform.columns.3
-            let next = AnchorEntity(world: SIMD3<Float>(t.x, t.y, t.z))
-            let root = Entity()
-            let product = parent.product
-            for part in CityWFurniture.parts(product) {
-                let shape = MeshResource.generateBox(size: part.size, cornerRadius: part.radius)
-                let object = ModelEntity(mesh: shape, materials: [SimpleMaterial(color: part.color, isMetallic: false)])
-                object.position = part.center
-                root.addChild(object)
+        init(_ parent: CityWARCamera) {
+            self.parent = parent
+            lastCommand = parent.command.id
+        }
+
+        private func item(at point: CGPoint, in view: ARView) -> Entity? {
+            var hit = view.entity(at: point)
+            while let entity = hit {
+                if entity.parent === root { return entity }
+                hit = entity.parent
             }
-            root.orientation = simd_quatf(angle: parent.rotation, axis: [0, 1, 0])
-            next.addChild(root)
-            view.scene.addAnchor(next)
-            anchor = next
-            model = root
-            parent.placed = true
+            return nil
+        }
+
+        private func floor(at point: CGPoint, in view: ARView) -> SIMD3<Float>? {
+            guard let hit = view.raycast(from: point, allowing: .existingPlaneGeometry, alignment: .horizontal)
+                .first(where: { ($0.anchor as? ARPlaneAnchor)?.classification == .floor })
+                ?? view.raycast(from: point, allowing: .estimatedPlane, alignment: .horizontal).first else { return nil }
+            let t = hit.worldTransform.columns.3
+            return SIMD3<Float>(t.x, t.y, t.z)
+        }
+
+        @objc func place(_ gesture: UITapGestureRecognizer) {
+            guard let view = gesture.view as? ARView else { return }
+            let point = gesture.location(in: view)
+            if let hit = item(at: point, in: view) {
+                current = hit
+                parent.selected = true
+                return
+            }
+            guard let position = floor(at: point, in: view) else { return }
+            if root.scene == nil { view.scene.addAnchor(root) }
+            let item = Entity()
+            for part in CityWFurniture.parts(parent.product) {
+                let mesh = MeshResource.generateBox(size: part.size, cornerRadius: part.radius)
+                let piece = ModelEntity(mesh: mesh, materials: [SimpleMaterial(color: part.color, isMetallic: false)])
+                piece.position = part.center
+                item.addChild(piece)
+            }
+            item.generateCollisionShapes(recursive: true)
+            root.addChild(item)
+            item.setPosition(position, relativeTo: nil)
+            current = item
+            parent.selected = true
+        }
+
+        @objc func drag(_ gesture: UIPanGestureRecognizer) {
+            guard let view = gesture.view as? ARView else { return }
+            let point = gesture.location(in: view)
+            switch gesture.state {
+            case .began:
+                guard let item = item(at: point, in: view),
+                      let position = floor(at: point, in: view) else { return }
+                dragOffset = item.position(relativeTo: nil) - position
+                dragging = item
+                current = item
+                parent.selected = true
+            case .changed:
+                guard let item = dragging, let position = floor(at: point, in: view) else { return }
+                let height = item.position(relativeTo: nil).y
+                item.setPosition([position.x + dragOffset.x, height, position.z + dragOffset.z], relativeTo: nil)
+            default: dragging = nil
+            }
         }
     }
 }

@@ -75,6 +75,7 @@ struct CityWLiveShop: View {
         struct Picture: Decodable { let thumbnail: String }
         struct Prices: Decodable {
             let price: String
+            let regular_price: String?
             let currency_minor_unit: Int
             let currency_code: String
         }
@@ -86,8 +87,11 @@ struct CityWLiveShop: View {
         let is_in_stock: Bool
         let is_purchasable: Bool
         let type: String
-        var price: String? {
-            guard let value = Double(prices.price) else { return nil }
+        let on_sale: Bool?
+        var regularPrice: String? { formattedPrice(prices.regular_price) }
+        var price: String? { formattedPrice(prices.price) }
+        private func formattedPrice(_ amount: String?) -> String? {
+            guard let amount, let value = Double(amount) else { return nil }
             return (value / pow(10, Double(prices.currency_minor_unit))).formatted(.currency(code: prices.currency_code))
         }
     }
@@ -99,10 +103,13 @@ struct CityWLiveShop: View {
     @State private var failed = false
     @State private var loading = true
     @State private var retry = 0
-    private struct Request: Equatable { let search: String; let page: Int; let retry: Int }
+    @State private var offersOnly = false
+    private struct Request: Equatable { let search: String; let page: Int; let retry: Int; let offersOnly: Bool }
 
     var body: some View {
         List {
+            Toggle("العروض فقط", isOn: $offersOnly)
+                .onChange(of: offersOnly) { _, _ in startSearch(query) }
             ForEach(products) { product in
                 HStack(alignment: .top, spacing: 12) {
                     AsyncImage(url: product.images.first.flatMap { URL(string: $0.thumbnail) }) { image in
@@ -112,7 +119,14 @@ struct CityWLiveShop: View {
                     VStack(alignment: .leading, spacing: 7) {
                         CityWStoreButton(title: product.name.replacingOccurrences(of: "&amp;", with: "&"),
                                          icon: "tag", url: product.permalink)
-                        if let price = product.price { Text(price).font(.headline) }
+                        if let price = product.price {
+                            HStack {
+                                Text(price).font(.headline)
+                                if product.on_sale == true, let regular = product.regularPrice, regular != price {
+                                    Text(regular).strikethrough().foregroundStyle(.secondary)
+                                }
+                            }
+                        }
                         if product.is_purchasable && product.is_in_stock && product.type == "simple",
                            let url = CityWStore.add(id: product.id, quantity: 1) {
                             CityWStoreButton(title: "أضف إلى السلة", icon: "cart.badge.plus", url: url)
@@ -136,7 +150,7 @@ struct CityWLiveShop: View {
         .onSubmit(of: .search) { startSearch(query) }
         .onChange(of: query) { _, value in if value.isEmpty { startSearch("") } }
         .toolbar { CityWStoreButton(title: "السلة", icon: "cart", url: CityWStore.cart) }
-        .task(id: Request(search: committed, page: page, retry: retry)) { await load() }
+        .task(id: Request(search: committed, page: page, retry: retry, offersOnly: offersOnly)) { await load() }
     }
 
     private func startSearch(_ text: String) {
@@ -150,6 +164,7 @@ struct CityWLiveShop: View {
         var parts = URLComponents(url: endpoint, resolvingAgainstBaseURL: false)!
         parts.queryItems = [.init(name: "page", value: String(page)), .init(name: "per_page", value: "20"),
                             .init(name: "lang", value: "ar"), .init(name: "search", value: committed)]
+        if offersOnly { parts.queryItems?.append(.init(name: "on_sale", value: "true")) }
         do {
             var request = URLRequest(url: parts.url!)
             request.setValue("Mozilla/5.0 (iPhone) CityW/0.6", forHTTPHeaderField: "User-Agent")
@@ -162,5 +177,44 @@ struct CityWLiveShop: View {
             more = http.value(forHTTPHeaderField: "X-WP-TotalPages").flatMap(Int.init).map { page < $0 } ?? (rows.count == 20)
         } catch { if Task.isCancelled { return }; failed = true }
         loading = false
+    }
+}
+
+struct CityWDemoAccount: View {
+    @State private var email = "qa@cityw.example"
+    @State private var code = ""
+    @State private var coupon = ""
+    @State private var codeRequested = false
+    @State private var verified = false
+    @State private var feedback = ""
+
+    var body: some View {
+        Form {
+            Section("حساب تجريبي على الجهاز") {
+                Text("اختبار محلي. الرمز يظهر هنا والخصم ما ينطبق على الطلبات الفعلية.")
+                if verified {
+                    Label("تم التحقق من الحساب التجريبي", systemImage: "checkmark.seal")
+                    TextField("كود الخصم", text: $coupon).textInputAutocapitalization(.characters)
+                    Button("جرّب الكود") {
+                        feedback = coupon.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() == "CITYWDEMO10"
+                            ? "تم تطبيق خصم تجريبي ١٠٪" : "الكود التجريبي غير صحيح"
+                    }
+                } else {
+                    TextField("الإيميل التجريبي", text: $email)
+                        .textInputAutocapitalization(.never).keyboardType(.emailAddress)
+                    Button("إظهار رمز التجربة") { codeRequested = true; feedback = "" }
+                        .disabled(email.lowercased() != "qa@cityw.example")
+                    if codeRequested {
+                        Text("رمز التجربة: 482731")
+                        TextField("رمز التحقق", text: $code).keyboardType(.numberPad)
+                        Button("تحقق") {
+                            verified = code == "482731"
+                            feedback = verified ? "" : "رمز التحقق غير صحيح"
+                        }
+                    }
+                }
+                if !feedback.isEmpty { Text(feedback) }
+            }
+        }.navigationTitle("اختبار الحساب والخصم")
     }
 }

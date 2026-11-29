@@ -10,6 +10,11 @@ struct CityWRoomsView: View {
 
     var body: some View {
         List {
+            NavigationLink {
+                CityWARScreen(product: CityWProduct.all[0], scanFirst: true)
+                    .toolbar(.hidden, for: .navigationBar)
+            } label: { Label("Camera Room · مسح وتجربة الأثاث", systemImage: "camera.viewfinder") }
+
             Button {
                 selected = CityWRoom(name: "غرفة جديدة", widthMeters: 4.8, depthMeters: 3.6)
             } label: {
@@ -86,6 +91,7 @@ private struct CityWRoomEditor: View {
                     Image(systemName: "sofa").font(.title).padding(10)
                         .background(CityWDesign.teal.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
                 }
+                Text("اسحب القطعة داخل المخطط لتحريكها").font(.caption).foregroundStyle(.secondary)
                 HStack(alignment: .center, spacing: 8) {
                     VStack(spacing: 7) {
                         toolButton("تحديد", icon: "cursorarrow") { tool = "تحديد" }
@@ -104,7 +110,7 @@ private struct CityWRoomEditor: View {
                         Text("\(draft.widthMeters.formatted()) × \(draft.depthMeters.formatted()) م")
                             .font(.caption.monospacedDigit())
                         CityWRoomScene(room: draft, selected: selected, perspective: perspective,
-                                       select: { selected = $0 }, drop: move)
+                                       select: { selected = $0 }, drop: move, drag: drag)
                             .frame(height: 298)
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                     }
@@ -264,8 +270,18 @@ private struct CityWRoomEditor: View {
                 (abs(sin(angle)) * product.width + abs(cos(angle)) * product.depth) / 2)
     }
 
+    private func drag(_ index: Int, _ x: Double, _ z: Double) {
+        selected = index
+        tool = "تحريك"
+        relocate(x, z)
+    }
+
     private func move(_ x: Double, _ z: Double) {
         guard tool == "تحريك" else { return }
+        relocate(x, z)
+    }
+
+    private func relocate(_ x: Double, _ z: Double) {
         let width = draft.widthMeters
         let depth = draft.depthMeters
         mutate {
@@ -328,6 +344,7 @@ private struct CityWRoomScene: UIViewRepresentable {
     let perspective: Bool
     let select: (Int) -> Void
     let drop: (Double, Double) -> Void
+    let drag: (Int, Double, Double) -> Void
 
     func makeCoordinator() -> HitHandler { HitHandler(self) }
 
@@ -336,7 +353,13 @@ private struct CityWRoomScene: UIViewRepresentable {
         view.backgroundColor = UIColor(red: 0.92, green: 0.89, blue: 0.84, alpha: 1)
         view.autoenablesDefaultLighting = true
         view.antialiasingMode = .multisampling4X
-        view.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(HitHandler.tap(_:))))
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(HitHandler.tap(_:)))
+        let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(HitHandler.pan(_:)))
+        pan.delegate = context.coordinator
+        pan.maximumNumberOfTouches = 1
+        tap.require(toFail: pan)
+        view.addGestureRecognizer(tap)
+        view.addGestureRecognizer(pan)
         return view
     }
 
@@ -385,8 +408,34 @@ private struct CityWRoomScene: UIViewRepresentable {
         return SCNNode(geometry: geometry)
     }
 
-    @MainActor final class HitHandler: NSObject {
+    @MainActor final class HitHandler: NSObject, UIGestureRecognizerDelegate {
         var parent: CityWRoomScene
+        private var moving: Int?
+
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard let view = gestureRecognizer.view as? SCNView else { return false }
+            moving = view.hitTest(gestureRecognizer.location(in: view), options: nil).first.flatMap { hit in
+                guard let name = hit.node.parent?.name, name.hasPrefix("placement:") else { return nil }
+                return Int(name.dropFirst("placement:".count))
+            }
+            return moving != nil
+        }
+
+        @objc func pan(_ gesture: UIPanGestureRecognizer) {
+            guard let view = gesture.view as? SCNView, let moving else { return }
+            if gesture.state == .began { parent.select(moving) }
+            if gesture.state == .ended {
+                let point = gesture.location(in: view)
+                let near = view.unprojectPoint(SCNVector3(Float(point.x), Float(point.y), 0))
+                let far = view.unprojectPoint(SCNVector3(Float(point.x), Float(point.y), 1))
+                let delta = far.y - near.y
+                guard abs(delta) > 0.00001 else { return }
+                let t = -near.y / delta
+                parent.drag(moving, Double(near.x + (far.x - near.x) * t),
+                            Double(near.z + (far.z - near.z) * t))
+            }
+        }
+
         init(_ parent: CityWRoomScene) { self.parent = parent }
         @objc func tap(_ gesture: UITapGestureRecognizer) {
             guard let view = gesture.view as? SCNView else { return }
