@@ -1,0 +1,66 @@
+import Foundation
+
+@main
+struct SavedRoomsCheck {
+    @MainActor
+    static func main() throws {
+        checkScanGeometry()
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cityw-room-check-\(UUID())", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = try CityWSavedRooms(directory: folder)
+        precondition(store.rooms.isEmpty)
+        let placement = CityWPlacement(sku: "DEMO-01", xMeters: 0.8, zMeters: -1.1, rotationDegrees: 30)
+        var first = CityWRoom(name: "غرفة المعيشة", widthMeters: 4.8, depthMeters: 3.6, placements: [placement])
+        let second = CityWRoom(name: "غرفة ثانية", widthMeters: 3.2, depthMeters: 4.1)
+        try store.save(first)
+        try store.save(second)
+
+        let reopened = try CityWSavedRooms(directory: folder)
+        precondition(reopened.rooms.map(\.id) == [second.id, first.id])
+        precondition(reopened.rooms[1].placements == [placement])
+
+        first.name = "غرفة المعيشة بعد التعديل"
+        first.placements[0].rotationDegrees = 60
+        try reopened.save(first)
+        let updated = try CityWSavedRooms(directory: folder)
+        precondition(updated.rooms.map(\.id) == [first.id, second.id])
+        precondition(updated.rooms[0].name == first.name)
+        precondition(updated.rooms[0].placements == first.placements)
+
+        let snapshot = updated.rooms
+        first.widthMeters = .nan
+        do {
+            try updated.save(first)
+            preconditionFailure("Invalid geometry was saved")
+        } catch CityWRoomError.invalidDesign {}
+        precondition(updated.rooms == snapshot)
+        let unchanged = try CityWSavedRooms(directory: folder)
+        precondition(unchanged.rooms == snapshot)
+
+        try updated.remove(id: first.id)
+        let final = try CityWSavedRooms(directory: folder)
+        precondition(final.rooms.map(\.id) == [second.id])
+        print("PASS: create, reopen, preserve placement, update without duplication, reject invalid data, delete")
+    }
+
+    static func checkScanGeometry() {
+        let angle = 0.55
+        func polygon(_ points: [SIMD2<Double>]) -> [CityWWallSegment] {
+            let rotated = points.map {
+                SIMD2($0.x * cos(angle) - $0.y * sin(angle) + 12,
+                      $0.x * sin(angle) + $0.y * cos(angle) - 7)
+            }
+            return rotated.indices.map {
+                CityWWallSegment(start: rotated[$0], end: rotated[($0 + 1) % rotated.count])
+            }
+        }
+        let rectangle = polygon([[0, 0], [4.8, 0], [4.8, 3.6], [0, 3.6]])
+        let size = CityWRoomGeometry.rectangle(rectangle)
+        precondition(abs((size?.0 ?? 0) - 4.8) < 0.001 && abs((size?.1 ?? 0) - 3.6) < 0.001)
+        precondition(CityWRoomGeometry.rectangle(Array(rectangle.dropLast())) == nil)
+        precondition(CityWRoomGeometry.rectangle(polygon([[0, 0], [4.8, 0], [4.8, 2], [2, 2], [2, 3.6], [0, 3.6]])) == nil)
+        precondition(CityWRoomGeometry.rectangle(polygon([[0, 0], [4.8, 0], [4, 3.6], [0, 3.6]])) == nil)
+        print("PASS: accept rotated rectangle; reject incomplete and irregular footprints")
+    }
+}
