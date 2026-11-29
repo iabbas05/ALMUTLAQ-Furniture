@@ -1,0 +1,1 @@
+CityW iPhone v4 review branch. Native iOS project in native/ios/CityW. macOS CI checks persistence, builds the simulator and unsigned device package and captures the storefront. Untested on device. Distribution signing and physical LiDAR acceptance are pending.
