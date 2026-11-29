@@ -64,7 +64,7 @@ def main():
     target_config = config_list("Target", {
         "PRODUCT_NAME": "CityW", "PRODUCT_BUNDLE_IDENTIFIER": "sa.cityw.app.preview",
         "SWIFT_VERSION": "5.0", "INFOPLIST_FILE": "Info.plist", "TARGETED_DEVICE_FAMILY": "1,2",
-        "CURRENT_PROJECT_VERSION": "8", "MARKETING_VERSION": "0.8", "CODE_SIGN_STYLE": "Automatic",
+        "CURRENT_PROJECT_VERSION": "9", "MARKETING_VERSION": "0.9", "CODE_SIGN_STYLE": "Automatic",
     })
     target = obj("PBXNativeTarget", "CityW", name="CityW", productName="CityW",
                  productType="com.apple.product-type.application", productReference=product,

@@ -36,50 +36,118 @@ struct CityWLiveShop: View {
     @State private var loading = true
     @State private var retry = 0
     @State private var offersOnly = false
-    private struct Request: Equatable { let search: String; let page: Int; let retry: Int; let offersOnly: Bool }
+    @State private var category = 0
+    @State private var order = "date"
+    @State private var grid = true
+
+    private let categories = [(0, "الكل", "square.grid.2x2"), (145, "الصالة", "sofa"),
+                              (156, "غرفة النوم", "bed.double"), (167, "السفرة", "fork.knife"),
+                              (174, "الطاولات", "table.furniture"), (188, "الإضاءة", "lightbulb"),
+                              (192, "الديكور", "leaf")]
+    private struct Request: Equatable {
+        let search: String
+        let page: Int
+        let retry: Int
+        let offersOnly: Bool
+        let category: Int
+        let order: String
+    }
 
     var body: some View {
-        List {
-            Toggle("العروض فقط", isOn: $offersOnly)
-                .onChange(of: offersOnly) { _, _ in startSearch(query) }
-            ForEach(products) { product in
-                HStack(alignment: .top, spacing: 12) {
-                    AsyncImage(url: product.images.first.flatMap { URL(string: $0.thumbnail) }) { image in
-                        image.resizable().scaledToFit()
-                    } placeholder: { Color.secondary.opacity(0.08) }
-                    .frame(width: 88, height: 88)
-                    VStack(alignment: .leading, spacing: 7) {
-                        NavigationLink(product.displayName) { CityWLiveProductDetail(product: product) }
-                        if let price = product.price {
-                            HStack {
-                                Text(price).font(.headline)
-                                if product.on_sale == true, let regular = product.regularPrice, regular != price {
-                                    Text(regular).strikethrough().foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                        if product.purchasable {
-                            CityWAddToCart(id: product.id)
-                                .buttonStyle(.borderedProminent)
-                        } else {
-                            Text(product.is_in_stock ? "التفاصيل والخيارات" : "غير متوفر").font(.caption)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("CityW").font(.title.bold())
+                        Text("أثاث لكل غرفة").font(.subheadline)
+                    }.padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                    CityWPhoto(name: "cityw-room").frame(width: 150, height: 88).clipped()
+                }.foregroundStyle(.white).background(CityWDesign.teal)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(categories, id: \.0) { id, title, icon in
+                            Button { category = id; startSearch(query) } label: {
+                                VStack(spacing: 6) {
+                                    Image(systemName: icon)
+                                    Text(title).font(.caption)
+                                }.frame(minWidth: 68, minHeight: 54)
+                                    .background(category == id ? CityWDesign.teal.opacity(0.15) : Color.white)
+                                    .clipShape(RoundedRectangle(cornerRadius: 9))
+                            }.buttonStyle(.plain).accessibilityAddTraits(category == id ? .isSelected : [])
                         }
                     }
-                }.buttonStyle(.borderless).padding(.vertical, 4)
-            }
-            if loading { ProgressView("تحميل المنتجات") }
-            else if failed {
-                Text("تعذّر تحميل المنتجات.")
-                Button("إعادة المحاولة") { retry += 1 }
-            } else if products.isEmpty { Text("ما لقينا منتجات مطابقة.") }
-            else if more { Button("عرض المزيد") { loading = true; page += 1 } }
+                }
+                HStack {
+                    Button { offersOnly.toggle(); startSearch(query) } label: {
+                        Label("العروض", systemImage: offersOnly ? "tag.fill" : "tag")
+                    }.buttonStyle(.bordered)
+                    Menu {
+                        Button("الأحدث") { order = "date"; startSearch(query) }
+                        Button("السعر من الأقل") { order = "price"; startSearch(query) }
+                        Button("الأكثر رواجًا") { order = "popularity"; startSearch(query) }
+                    } label: { Label("ترتيب", systemImage: "arrow.up.arrow.down") }
+                        .buttonStyle(.bordered)
+                    Spacer()
+                    Button { grid.toggle() } label: {
+                        Image(systemName: grid ? "list.bullet" : "square.grid.2x2")
+                    }.buttonStyle(.bordered).accessibilityLabel("تغيير عرض المنتجات")
+                }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: grid ? 2 : 1), spacing: 10) {
+                    ForEach(products) { product in productCard(product) }
+                }
+                if loading { ProgressView("تحميل المنتجات") }
+                else if failed {
+                    Text("تعذّر تحميل المنتجات.")
+                    Button("إعادة المحاولة") { retry += 1 }
+                } else if products.isEmpty { Text("ما لقينا منتجات مطابقة.") }
+                else if more { Button("عرض المزيد") { loading = true; page += 1 } }
+            }.padding(12)
         }
-        .navigationTitle("تسوّق")
-        .searchable(text: $query, prompt: "ابحث عن منتج")
+        .background(CityWDesign.paper)
+        .navigationTitle("مجموعة CityW")
+        .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $query, prompt: "ابحث عن أثاث")
         .onSubmit(of: .search) { startSearch(query) }
         .onChange(of: query) { _, value in if value.isEmpty { startSearch("") } }
         .toolbar { CityWCartButton() }
-        .task(id: Request(search: committed, page: page, retry: retry, offersOnly: offersOnly)) { await load() }
+        .task(id: Request(search: committed, page: page, retry: retry, offersOnly: offersOnly,
+                          category: category, order: order)) { await load() }
+    }
+
+    private func productCard(_ product: Product) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            NavigationLink {
+                CityWLiveProductDetail(product: product)
+            } label: {
+                VStack(alignment: .leading, spacing: 7) {
+                    AsyncImage(url: product.images.first.flatMap { URL(string: $0.thumbnail) }) { image in
+                        image.resizable().scaledToFill()
+                    } placeholder: { Color.secondary.opacity(0.08) }
+                        .frame(height: grid ? 128 : 190)
+                        .frame(maxWidth: .infinity).clipped()
+                    Text(product.displayName).font(.subheadline.bold()).lineLimit(2, reservesSpace: true)
+                        .padding(.horizontal, 8)
+                }
+            }.buttonStyle(.plain)
+            if let price = product.price {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(price).font(.subheadline.bold())
+                    if product.on_sale == true, let regular = product.regularPrice, regular != price {
+                        Text(regular).strikethrough().font(.caption).foregroundStyle(.secondary)
+                    }
+                }.padding(.horizontal, 8)
+            }
+            if product.purchasable {
+                CityWAddToCart(id: product.id).font(.caption).buttonStyle(.borderedProminent)
+                    .frame(maxWidth: .infinity).padding(.bottom, 8)
+            } else {
+                Text(product.is_in_stock ? "عرض التفاصيل" : "غير متوفر").font(.caption)
+                    .padding([.horizontal, .bottom], 8)
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+            .background(.white, in: RoundedRectangle(cornerRadius: 10))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
     private func startSearch(_ text: String) {
@@ -93,10 +161,13 @@ struct CityWLiveShop: View {
         var parts = URLComponents(url: endpoint, resolvingAgainstBaseURL: false)!
         parts.queryItems = [.init(name: "page", value: String(page)), .init(name: "per_page", value: "20"),
                             .init(name: "lang", value: "ar"), .init(name: "search", value: committed)]
+        parts.queryItems?.append(.init(name: "orderby", value: order))
+        parts.queryItems?.append(.init(name: "order", value: order == "price" ? "asc" : "desc"))
+        if category != 0 { parts.queryItems?.append(.init(name: "category", value: String(category))) }
         if offersOnly { parts.queryItems?.append(.init(name: "on_sale", value: "true")) }
         do {
             var request = URLRequest(url: parts.url!)
-            request.setValue("Mozilla/5.0 (iPhone) CityW/0.6", forHTTPHeaderField: "User-Agent")
+            request.setValue("Mozilla/5.0 (iPhone) CityW/0.9", forHTTPHeaderField: "User-Agent")
             let (data, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse, http.statusCode == 200 else { throw URLError(.badServerResponse) }
             let rows = try JSONDecoder().decode([Product].self, from: data)

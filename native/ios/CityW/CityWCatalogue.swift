@@ -14,7 +14,7 @@ struct CityWCatalogue: View {
     private var products: [CityWProduct] {
         let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let matches = CityWProduct.all.filter {
-            (category == "الكل" || category == $0.category) &&
+            $0.official && (category == "الكل" || category == $0.category) &&
             (search.isEmpty || $0.name.localizedStandardContains(search) || $0.id.contains(search))
         }
         return alphabetical ? matches.sorted { $0.name.localizedCompare($1.name) == .orderedAscending } : matches
