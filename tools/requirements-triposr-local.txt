@@ -1,0 +1,17 @@
+# Tested with Python 3.11. Install torch 2.6.0 and torchvision 0.21.0
+# separately from the official https://download.pytorch.org/whl/cu124 index.
+numpy==2.4.6
+Pillow==10.4.0
+omegaconf==2.3.0
+einops==0.7.0
+transformers==4.35.2
+huggingface-hub==0.25.2
+trimesh==4.5.3
+rembg==2.0.60
+onnxruntime==1.20.1
+imageio==2.38.2
+scikit-image==0.24.0
+scipy==1.17.1
+xatlas==0.0.9
+moderngl==5.10.0
+usd-core==26.11
