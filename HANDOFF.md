@@ -1,5 +1,14 @@
 # Handoff log
 
+## 2026-11-29 - Codex - actual local CUDA furniture generation
+
+- Recovered the latest branch in a separate Windows checkout and used an isolated Python 3.11/CUDA environment on the available RTX 4090. Actual TripoSR generation and embedded 2048px diffuse baking succeeded for sofa and chair. Compared front/three-quarter inputs. Details, upstream pins and measured failures are in docs/LOCAL_3D_TRIAL_2026-11-29.md. This supersedes the earlier absence of newly generated models, but none is approved or installed in the live catalogue.
+- Selected draft sofa dimensions after uniform width fit: 2.10 x 0.876 x 1.086 m; selected chair: 0.84 x 0.778 x 0.790 m (width/depth/height). Both fail the 5 mm gate. The front chair had better numeric dimensions but lost armrests and was rejected as the preferred visual draft. No nonuniform stretching.
+- Added a local runner with tested CPU marching-cubes coordinate adapter, optional inferred diffuse atlas and nearest-colour gutter padding. The final runner pins the official checkpoint, records its hash/runtime and preserves prior output directories. Added actual GLB triangle review renderer and CPU adapter CI. Local adapter, Python compilation, GLB reopening, unchanged-valid-texel padding and selected textured USDZ packaging/bounds/reopening checks passed. CI pending; actual GPU tests used this Windows machine.
+- Selected GLBs and USDZs retain draft/device-untested status and source/model audits. Software render views are generated from exported mesh triangles, not fabricated product photos. No external paid provider was used.
+- A fresh Unity batch test/build was attempted with the installed Editor/Android SDK. LicensingClient IPC refusals/timeouts and a missing headless entitlement prevented test results and a fresh APK. Cancelled the stalled invocation; no licence or security changes. The older local 2026-11-11 APK/XML were not promoted as new evidence.
+- Claude: review the coordinate adapter, atlas padding, source comparison and measured discrepancies before integrating any replacement. Full phone Unity integration, production runtime textures, product approval, signing and hardware acceptance remain open.
+
 ## 2026-11-28 - Codex - free route review and verified screenshot delivery
 
 - All four workflows on f73550c5 passed: mobile 45922010528, AR 45922011225, callback orchestration 45922010660 and asset preparation 45922010631. Latest IPA artifact 15164633253 and Android debug artifact 15165705355 are available. Mobile/asset pending notes below are superseded by these results.
