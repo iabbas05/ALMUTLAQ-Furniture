@@ -5,6 +5,7 @@ struct CityWCatalogue: View {
     let favorites: Set<String>
     let toggle: (String) -> Void
     let openPlanner: () -> Void
+    let openShop: () -> Void
     @State private var query = ""
     @State private var category = "الكل"
     @State private var alphabetical = false
@@ -25,7 +26,7 @@ struct CityWCatalogue: View {
                 HStack {
                     Text("CityW").font(.system(size: 31, weight: .black)).foregroundStyle(CityWDesign.teal)
                     Spacer()
-                    CityWStoreButton(title: "السلة", icon: "cart", url: CityWStore.cart)
+                    CityWCartButton()
                         .frame(minHeight: 44)
                 }
                 HStack(spacing: 10) {
@@ -52,7 +53,7 @@ struct CityWCatalogue: View {
                 .foregroundStyle(.white).background(CityWDesign.teal)
                 .clipShape(RoundedRectangle(cornerRadius: 14))
                 Text(home ? "تسوّق حسب القسم" : "مجموعة CityW").font(.title2.bold())
-                CityWStoreButton(title: "تسوّق كل منتجات CityW", icon: "bag", url: CityWStore.shop)
+                Button("تسوّق كل منتجات CityW", action: openShop)
                     .buttonStyle(.borderedProminent)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -87,8 +88,8 @@ struct CityWCatalogue: View {
                                         .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 8)
                                 }.frame(maxWidth: .infinity, alignment: .leading)
                             }.buttonStyle(.plain)
-                            if let url = CityWStore.add(product) {
-                                CityWStoreButton(title: "أضف إلى السلة", icon: "cart.badge.plus", url: url)
+                            if let id = CityWStore.id(for: product) {
+                                CityWAddToCart(id: id)
                                     .font(.subheadline.bold()).buttonStyle(.borderedProminent)
                                     .padding([.horizontal, .bottom], 8)
                             } else {
@@ -153,8 +154,6 @@ struct CityWProductPage: View {
                     .background(.white, in: RoundedRectangle(cornerRadius: 10))
                 if product.official {
                     Stepper("الكمية: \(quantity)", value: $quantity, in: 1...99)
-                    CityWStoreButton(title: "السعر والتوفر والتوصيل", icon: "tag",
-                                     url: CityWStore.root.appendingPathComponent("product/3-seater-fabric-sofa-warm-beige-square-arm/"))
                 }
             }.padding(16)
         }
@@ -163,12 +162,8 @@ struct CityWProductPage: View {
         .background(CityWDesign.paper)
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 8) {
-                if let cart = CityWStore.add(product, quantity: quantity),
-                   let checkout = CityWStore.add(product, quantity: quantity, checkout: true) {
-                    HStack {
-                        CityWStoreButton(title: "أضف إلى السلة", icon: "cart.badge.plus", url: cart)
-                        CityWStoreButton(title: "اشتر الآن", icon: "bag", url: checkout)
-                    }.buttonStyle(.borderedProminent)
+                if let id = CityWStore.id(for: product) {
+                    CityWAddToCart(id: id, quantity: quantity).buttonStyle(.borderedProminent)
                 }
                 Button { showAR = true } label: {
                     Label("جرّب في غرفتك", systemImage: "arkit").frame(maxWidth: .infinity, minHeight: 36)

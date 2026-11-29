@@ -155,9 +155,9 @@ private struct CityWRoomEditor: View {
                     product.official && draft.placements.contains { $0.sku == product.id }
                 }) { product in
                     let quantity = draft.placements.filter { $0.sku == product.id }.count
-                    if let url = CityWStore.add(product, quantity: quantity) {
-                        CityWStoreButton(title: "أضف " + product.name + " × " + String(quantity),
-                                         icon: "cart.badge.plus", url: url).buttonStyle(.bordered)
+                    if let id = CityWStore.id(for: product) {
+                        CityWAddToCart(id: id, quantity: quantity, title: "أضف " + product.name + " × " + String(quantity))
+                            .buttonStyle(.bordered)
                     }
                 }
             }.padding(14)

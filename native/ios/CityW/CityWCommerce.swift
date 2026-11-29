@@ -1,78 +1,8 @@
 import SwiftUI
-import WebKit
-
-struct CityWCommercePage: View {
-    let title: String
-    let url: URL
-    @Environment(\.dismiss) private var dismiss
-    @State private var failed = false
-    @State private var loading = true
-    @State private var page = UUID()
-    @State private var retryURL: URL?
-
-    var body: some View {
-        NavigationStack {
-            ZStack {
-                MerchantWebView(url: retryURL ?? url, loading: $loading, failed: $failed)
-                    .id(page)
-                if failed {
-                    ContentUnavailableView {
-                        Label("تعذّر الاتصال بالمتجر", systemImage: "wifi.exclamationmark")
-                    } actions: {
-                        Button("العودة للمتجر") { retryURL = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains { $0.name == "add-to-cart" } == true ? CityWStore.cart : url
-                            failed = false; loading = true; page = UUID() }
-                    }.frame(maxWidth: .infinity, maxHeight: .infinity).background(.background)
-                } else if loading { ProgressView().padding().background(.regularMaterial, in: Capsule()) }
-            }
-            .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { dismiss() } } }
-        }
-    }
-}
-
-private struct MerchantWebView: UIViewRepresentable {
-    let url: URL
-    @Binding var loading: Bool
-    @Binding var failed: Bool
-
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
-    func makeUIView(context: Context) -> WKWebView {
-        let config = WKWebViewConfiguration()
-        config.websiteDataStore = .default()
-        let view = WKWebView(frame: .zero, configuration: config)
-        view.allowsBackForwardNavigationGestures = true
-        view.navigationDelegate = context.coordinator
-        view.uiDelegate = context.coordinator
-        // Retry from a read-only screen, so a network failure cannot repeat an add.
-        view.load(URLRequest(url: url))
-        return view
-    }
-    func updateUIView(_ view: WKWebView, context: Context) {}
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
-        let parent: MerchantWebView
-        init(_ parent: MerchantWebView) { self.parent = parent }
-        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            parent.loading = false
-        }
-        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-            if (error as NSError).code != NSURLErrorCancelled { parent.loading = false; parent.failed = true }
-        }
-        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-            if (error as NSError).code != NSURLErrorCancelled { parent.loading = false; parent.failed = true }
-        }
-        func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
-                     for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-            if navigationAction.targetFrame == nil, navigationAction.request.url?.scheme == "https" {
-                webView.load(navigationAction.request)
-            }
-            return nil
-        }
-    }
-}
 
 struct CityWLiveShop: View {
     struct Product: Decodable, Identifiable {
-        struct Picture: Decodable { let thumbnail: String }
+        struct Picture: Decodable { let thumbnail: String; let src: String? }
         struct Prices: Decodable {
             let price: String
             let regular_price: String?
@@ -81,13 +11,15 @@ struct CityWLiveShop: View {
         }
         let id: Int
         let name: String
-        let permalink: URL
+        let sku: String?
         let images: [Picture]
         let prices: Prices
         let is_in_stock: Bool
         let is_purchasable: Bool
         let type: String
         let on_sale: Bool?
+        var displayName: String { name.replacingOccurrences(of: "&amp;", with: "&") }
+        var purchasable: Bool { is_purchasable && is_in_stock && type == "simple" }
         var regularPrice: String? { formattedPrice(prices.regular_price) }
         var price: String? { formattedPrice(prices.price) }
         private func formattedPrice(_ amount: String?) -> String? {
@@ -117,8 +49,7 @@ struct CityWLiveShop: View {
                     } placeholder: { Color.secondary.opacity(0.08) }
                     .frame(width: 88, height: 88)
                     VStack(alignment: .leading, spacing: 7) {
-                        CityWStoreButton(title: product.name.replacingOccurrences(of: "&amp;", with: "&"),
-                                         icon: "tag", url: product.permalink)
+                        NavigationLink(product.displayName) { CityWLiveProductDetail(product: product) }
                         if let price = product.price {
                             HStack {
                                 Text(price).font(.headline)
@@ -127,9 +58,8 @@ struct CityWLiveShop: View {
                                 }
                             }
                         }
-                        if product.is_purchasable && product.is_in_stock && product.type == "simple",
-                           let url = CityWStore.add(id: product.id, quantity: 1) {
-                            CityWStoreButton(title: "أضف إلى السلة", icon: "cart.badge.plus", url: url)
+                        if product.purchasable {
+                            CityWAddToCart(id: product.id)
                                 .buttonStyle(.borderedProminent)
                         } else {
                             Text(product.is_in_stock ? "التفاصيل والخيارات" : "غير متوفر").font(.caption)
@@ -141,7 +71,6 @@ struct CityWLiveShop: View {
             else if failed {
                 Text("تعذّر تحميل المنتجات.")
                 Button("إعادة المحاولة") { retry += 1 }
-                CityWStoreButton(title: "فتح الكتالوج", icon: "bag", url: CityWStore.shop)
             } else if products.isEmpty { Text("ما لقينا منتجات مطابقة.") }
             else if more { Button("عرض المزيد") { loading = true; page += 1 } }
         }
@@ -149,7 +78,7 @@ struct CityWLiveShop: View {
         .searchable(text: $query, prompt: "ابحث عن منتج")
         .onSubmit(of: .search) { startSearch(query) }
         .onChange(of: query) { _, value in if value.isEmpty { startSearch("") } }
-        .toolbar { CityWStoreButton(title: "السلة", icon: "cart", url: CityWStore.cart) }
+        .toolbar { CityWCartButton() }
         .task(id: Request(search: committed, page: page, retry: retry, offersOnly: offersOnly)) { await load() }
     }
 
@@ -177,6 +106,48 @@ struct CityWLiveShop: View {
             more = http.value(forHTTPHeaderField: "X-WP-TotalPages").flatMap(Int.init).map { page < $0 } ?? (rows.count == 20)
         } catch { if Task.isCancelled { return }; failed = true }
         loading = false
+    }
+}
+
+private struct CityWLiveProductDetail: View {
+    let product: CityWLiveShop.Product
+    @State private var quantity = 1
+    @State private var showAR = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if !product.images.isEmpty {
+                    TabView {
+                        ForEach(Array(product.images.enumerated()), id: \.offset) { _, picture in
+                            AsyncImage(url: URL(string: picture.src ?? picture.thumbnail)) { image in
+                                image.resizable().scaledToFit()
+                            } placeholder: { ProgressView() }
+                        }
+                    }.tabViewStyle(.page).frame(height: 300)
+                }
+                Text(product.displayName).font(.title2.bold())
+                HStack {
+                    if let price = product.price { Text(price).font(.title3.bold()) }
+                    if product.on_sale == true, let regular = product.regularPrice, regular != product.price {
+                        Text(regular).strikethrough().foregroundStyle(.secondary)
+                    }
+                }
+                if let sku = product.sku, !sku.isEmpty { LabeledContent("رقم المنتج", value: sku) }
+                Label(product.is_in_stock ? "متوفر" : "غير متوفر", systemImage: "shippingbox")
+                if product.purchasable {
+                    Stepper("الكمية: " + quantity.formatted(), value: $quantity, in: 1...99)
+                    CityWAddToCart(id: product.id, quantity: quantity).buttonStyle(.borderedProminent)
+                } else if product.is_in_stock {
+                    Text("اختيار متغيرات هذا المنتج قيد الربط.").foregroundStyle(.secondary)
+                }
+                if let model = product.sku.flatMap(CityWProduct.product) {
+                    Button("جرّب في غرفتك") { showAR = true }.buttonStyle(.bordered)
+                        .fullScreenCover(isPresented: $showAR) { CityWARScreen(product: model) }
+                }
+            }.padding()
+        }.background(CityWDesign.paper)
+            .navigationTitle("تفاصيل المنتج").navigationBarTitleDisplayMode(.inline)
     }
 }
 

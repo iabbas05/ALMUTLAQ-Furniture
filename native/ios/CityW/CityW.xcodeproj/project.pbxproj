@@ -17,6 +17,12 @@
 			"path" = "CityWARScreen.swift";
 			"sourceTree" = "<group>";
 		};
+		"52EA8881AD75A117BB3DEDC5" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "CityWCart.swift";
+			"sourceTree" = "<group>";
+		};
 		"7AEAAE2E9235D68226B0C7BE" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -102,6 +108,7 @@
 			"children" = (
 				"F27EE16B26F896EDA7503872",
 				"645BF89CF43DFD61FCD8AA2A",
+				"52EA8881AD75A117BB3DEDC5",
 				"7AEAAE2E9235D68226B0C7BE",
 				"A30FFF5B0DF6158E47AD729E",
 				"37575EB53F3D17CDBA98ECE0",
@@ -152,8 +159,8 @@
 				"SWIFT_VERSION" = "5.0";
 				"INFOPLIST_FILE" = "Info.plist";
 				"TARGETED_DEVICE_FAMILY" = "1,2";
-				"CURRENT_PROJECT_VERSION" = "7";
-				"MARKETING_VERSION" = "0.7";
+				"CURRENT_PROJECT_VERSION" = "8";
+				"MARKETING_VERSION" = "0.8";
 				"CODE_SIGN_STYLE" = "Automatic";
 				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
 			};
@@ -167,8 +174,8 @@
 				"SWIFT_VERSION" = "5.0";
 				"INFOPLIST_FILE" = "Info.plist";
 				"TARGETED_DEVICE_FAMILY" = "1,2";
-				"CURRENT_PROJECT_VERSION" = "7";
-				"MARKETING_VERSION" = "0.7";
+				"CURRENT_PROJECT_VERSION" = "8";
+				"MARKETING_VERSION" = "0.8";
 				"CODE_SIGN_STYLE" = "Automatic";
 			};
 		};
@@ -188,6 +195,10 @@
 		"FCC8AAA503F577C3F1D2BEED" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "645BF89CF43DFD61FCD8AA2A";
+		};
+		"8CC20D0EC4185CE6E113D861" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "52EA8881AD75A117BB3DEDC5";
 		};
 		"ED9FA811E87D8231B0730D6E" = {
 			"isa" = "PBXBuildFile";
@@ -219,6 +230,7 @@
 			"files" = (
 				"7C137E5CA7323F035FD55CA9",
 				"FCC8AAA503F577C3F1D2BEED",
+				"8CC20D0EC4185CE6E113D861",
 				"ED9FA811E87D8231B0730D6E",
 				"531010A294168FAE557CBDC4",
 				"2D8892B710E4DABC63765785",

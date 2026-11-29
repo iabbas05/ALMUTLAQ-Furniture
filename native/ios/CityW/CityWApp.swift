@@ -8,9 +8,11 @@ enum CityWDesign {
 
 @main
 struct CityWApp: App {
+    @StateObject private var cart = CityWCart()
+
     var body: some Scene {
         WindowGroup {
-            CityWRoot()
+            CityWRoot().environmentObject(cart)
                 .tint(CityWDesign.teal)
                 .environment(\.layoutDirection, .rightToLeft)
                 .environment(\.locale, Locale(identifier: "ar_SA"))
@@ -56,34 +58,19 @@ struct CityWPhoto: View {
 
 enum CityWStore {
     static let root = URL(string: "https://cityw.com.sa/")!
-    static let cart = root.appendingPathComponent("cart/")
-    static let shop = root.appendingPathComponent("ar/shop/")
-    static let account = root.appendingPathComponent("ar/my-account/")
-
-    static func add(_ product: CityWProduct, quantity: Int = 1, checkout: Bool = false) -> URL? {
-        guard product.id == "23_88_1", quantity > 0 else { return nil }
-        return add(id: 314057, quantity: quantity, checkout: checkout)
-    }
-
-    static func add(id: Int, quantity: Int, checkout: Bool = false) -> URL? {
-        guard id > 0, quantity > 0 else { return nil }
-        var url = URLComponents(url: checkout ? root.appendingPathComponent("checkout/") : cart,
-                                resolvingAgainstBaseURL: false)
-        url?.queryItems = [URLQueryItem(name: "add-to-cart", value: String(id)),
-                           URLQueryItem(name: "quantity", value: String(quantity))]
-        return url?.url
-    }
+    static func id(for product: CityWProduct) -> Int? { product.id == "23_88_1" ? 314057 : nil }
 }
 
-struct CityWStoreButton: View {
-    let title: String
-    let icon: String
-    let url: URL
+struct CityWCartButton: View {
+    @EnvironmentObject private var cart: CityWCart
     @State private var presented = false
-
     var body: some View {
-        Button { presented = true } label: { Label(title, systemImage: icon) }
-            .sheet(isPresented: $presented) { CityWCommercePage(title: title, url: url) }
+        Button { presented = true } label: {
+            Label("السلة", systemImage: "cart")
+                .badge(cart.snapshot?.items.reduce(0) { $0 + $1.quantity } ?? 0)
+        }.sheet(isPresented: $presented) {
+            NavigationStack { CityWCartScreen() }
+        }
     }
 }
 
@@ -95,6 +82,7 @@ struct CityWRoot: View {
     @State private var store: CityWSavedRooms?
     @State private var storageError = false
     @State private var tab = ShopTab.home
+    @EnvironmentObject private var cart: CityWCart
     @State private var deepLink: CityWProduct?
     @AppStorage("cityw.favorites.v1") private var storedFavorites = ""
     @AppStorage("cityw.bag.v1") private var storedBag = ""
@@ -107,7 +95,7 @@ struct CityWRoot: View {
         TabView(selection: $tab) {
             NavigationStack {
                 CityWCatalogue(home: true, favorites: favorites, toggle: toggle,
-                               openPlanner: { tab = .rooms })
+                               openPlanner: { tab = .rooms }, openShop: { tab = .shop })
             }.tabItem { Label("الرئيسية", systemImage: "house") }.tag(ShopTab.home)
             NavigationStack {
                 CityWLiveShop()
@@ -132,27 +120,25 @@ struct CityWRoot: View {
             }.tabItem { Label("المفضلة", systemImage: "heart") }.tag(ShopTab.favorites)
             NavigationStack {
                 List {
-                    CityWStoreButton(title: "السلة", icon: "cart", url: CityWStore.cart)
-                    CityWStoreButton(title: "إنشاء حساب", icon: "person.badge.plus", url: CityWStore.account.appending(queryItems: [URLQueryItem(name: "action", value: "register")]))
-                    CityWStoreButton(title: "حسابي وطلباتي", icon: "person", url: CityWStore.account)
-                    NavigationLink("اختبار الحساب والخصم") { CityWDemoAccount() }
+                    CityWCartButton()
+                    NavigationLink("حساب تجريبي") { CityWDemoAccount() }
+                    Label("تسجيل الحسابات الفعلية بانتظار تفعيل الربط.", systemImage: "person.crop.circle")
+                        .foregroundStyle(.secondary)
                     if !bag.isEmpty {
                         Section("اختياراتك من النسخة السابقة") {
                             ForEach(CityWProduct.all.filter { bag.contains($0.id) }) { product in
                                 let quantity = bag.filter { $0 == product.id }.count
-                                if let url = CityWStore.add(product, quantity: quantity) {
-                                    CityWStoreButton(title: "أضف " + product.name + " × " + String(quantity),
-                                                     icon: "cart.badge.plus", url: url)
+                                if let id = CityWStore.id(for: product) {
+                                    CityWAddToCart(id: id, quantity: quantity, title: "أضف " + product.name + " × " + String(quantity))
                                 } else { Text(product.name + " · نموذج تخطيط") }
                             }
                             Button("مسح قائمة الاختيارات السابقة", role: .destructive) { storedBag = "" }
                         }
                     }
-                    CityWStoreButton(title: "متجر CityW", icon: "globe", url: CityWStore.root)
                 }.navigationTitle("حسابي")
             }.tabItem { Label("حسابي", systemImage: "person") }.tag(ShopTab.more)
         }
-        .task { initializeStore() }
+        .task { initializeStore(); if cart.snapshot == nil { await cart.perform() } }
         .onOpenURL { url in
             guard url.scheme == "cityw-demo", url.host == "product" else { return }
             deepLink = CityWProduct.product(url.lastPathComponent)
