@@ -23,7 +23,7 @@ Published target sofa: 2.10 x 1.03 x 1.00 m; chair: 0.84 x 0.95 x 0.94 m (width,
 - Rigid Y-up conversion and -90 degree yaw precede uniform width fitting and floor placement. Metadata preserves scale, actual dimensions, source/GLB hashes, draft and device-untested flags.
 - Both selected GLBs reopened with embedded textures. USDZ packages created through export_textured_usdz.convert reopened with one embedded image each; metre bounds and floor contact matched the reopened GLB. These checks used Trimesh bounds, explicitly not a Blender audit or product-dimension approval.
 - tools/render_draft_glb.py renders actual exported triangles for review without launching a GPU UI. Its four views show inferred geometry and materials, not generated marketing images or on-device captures.
-- Local CPU surface check, Python compilation and git diff --check passed. Dedicated CPU-only CI is pending at this entry. Local CUDA inference and real GLB/USDZ exports succeeded.
+- Local CPU surface check, Python compilation and git diff --check passed. Dedicated CPU-only CI 46245621211 passed on bccce1d5. Asset preparation 46245621171 and AR preview 46245621154 also passed; the latest mobile and Editor callback runs were still running at this update. Local CUDA inference and real GLB/USDZ exports succeeded. A final pinned-checkpoint runner test also completed inference/baking and recorded checkpoint SHA-256 429e2c6b22a0923967459de24d67f05962b235f79cde6b032aa7ed2ffcd970ee. Both delivered USDZ packages preserve the exact source GLB embedded image bytes.
 
 ## Repeat on an appropriate Windows machine
 
