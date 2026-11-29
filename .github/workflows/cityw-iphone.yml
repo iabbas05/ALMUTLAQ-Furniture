@@ -1,9 +1,11 @@
 name: CityW iPhone
 on:
   workflow_dispatch:
+  pull_request:
+    paths: ['native/ios/CityW/**', '.github/workflows/cityw-iphone.yml']
   push:
     branches: [codex/cityw-iphone-v4]
-    paths: ['native/ios/CityW/**']
+    paths: ['native/ios/CityW/**', '.github/workflows/cityw-iphone.yml']
 permissions:
   contents: read
 jobs:
