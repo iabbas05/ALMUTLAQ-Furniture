@@ -1,1 +1,1 @@
-CityW iPhone v4 review branch. Native iOS project in native/ios/CityW. macOS CI checks persistence, builds the simulator and unsigned device package and captures the storefront. Untested on device. Distribution signing and physical LiDAR acceptance are pending.
+CityW iPhone shopping update. The storefront, cart, account and checkout use the official merchant session. Live probes reached the checkout form without submitting an order. Saved rooms, legacy selections, AR and the LiDAR review are retained. Physical device and payment acceptance are pending.

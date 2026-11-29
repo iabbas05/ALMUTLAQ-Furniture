@@ -145,6 +145,15 @@ private struct CityWRoomEditor: View {
                         }
                     }
                 }
+                ForEach(CityWProduct.all.filter { product in
+                    product.official && draft.placements.contains { $0.sku == product.id }
+                }) { product in
+                    let quantity = draft.placements.filter { $0.sku == product.id }.count
+                    if let url = CityWStore.add(product, quantity: quantity) {
+                        CityWStoreButton(title: "أضف " + product.name + " × " + String(quantity),
+                                         icon: "cart.badge.plus", url: url).buttonStyle(.bordered)
+                    }
+                }
             }.padding(14)
         }
         .background(CityWDesign.paper)

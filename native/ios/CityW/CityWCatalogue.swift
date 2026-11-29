@@ -4,9 +4,6 @@ struct CityWCatalogue: View {
     let home: Bool
     let favorites: Set<String>
     let toggle: (String) -> Void
-    let add: (String) -> Void
-    let bagCount: Int
-    let openBag: () -> Void
     let openPlanner: () -> Void
     @State private var query = ""
     @State private var category = "الكل"
@@ -28,9 +25,8 @@ struct CityWCatalogue: View {
                 HStack {
                     Text("CityW").font(.system(size: 31, weight: .black)).foregroundStyle(CityWDesign.teal)
                     Spacer()
-                    Button(action: openBag) { Label("\(bagCount)", systemImage: "cart") }
-                        .frame(minWidth: 44, minHeight: 44)
-                        .accessibilityLabel("السلة، \(bagCount) قطع")
+                    CityWStoreButton(title: "السلة", icon: "cart", url: CityWStore.cart)
+                        .frame(minHeight: 44)
                 }
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -56,6 +52,8 @@ struct CityWCatalogue: View {
                 .foregroundStyle(.white).background(CityWDesign.teal)
                 .clipShape(RoundedRectangle(cornerRadius: 14))
                 Text(home ? "تسوّق حسب القسم" : "مجموعة CityW").font(.title2.bold())
+                CityWStoreButton(title: "تسوّق كل منتجات CityW", icon: "bag", url: CityWStore.shop)
+                    .buttonStyle(.borderedProminent)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         categoryButton("الكل", icon: "square.grid.2x2")
@@ -77,7 +75,7 @@ struct CityWCatalogue: View {
                         VStack(alignment: .leading, spacing: 8) {
                             NavigationLink {
                                 CityWProductPage(product: product, favorite: favorites.contains(product.id),
-                                                 toggle: { toggle(product.id) }, add: { add(product.id) })
+                                                 toggle: { toggle(product.id) })
                             } label: {
                                 VStack(alignment: .leading, spacing: 8) {
                                     CityWPhoto(name: product.photo)
@@ -89,10 +87,14 @@ struct CityWCatalogue: View {
                                         .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 8)
                                 }.frame(maxWidth: .infinity, alignment: .leading)
                             }.buttonStyle(.plain)
-                            Button { add(product.id) } label: {
-                                Label("أضف إلى السلة", systemImage: "cart.badge.plus").font(.caption.bold())
-                                    .frame(maxWidth: .infinity, minHeight: 32)
-                            }.buttonStyle(.borderedProminent).padding([.horizontal, .bottom], 8)
+                            if let url = CityWStore.add(product) {
+                                CityWStoreButton(title: "أضف إلى السلة", icon: "cart.badge.plus", url: url)
+                                    .font(.subheadline.bold()).buttonStyle(.borderedProminent)
+                                    .padding([.horizontal, .bottom], 8)
+                            } else {
+                                Button("خطّط غرفتك", action: openPlanner).buttonStyle(.bordered)
+                                    .padding([.horizontal, .bottom], 8)
+                            }
                         }
                         .background(.white, in: RoundedRectangle(cornerRadius: 12))
                         .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -130,8 +132,8 @@ struct CityWProductPage: View {
     let product: CityWProduct
     let favorite: Bool
     let toggle: () -> Void
-    let add: () -> Void
     @State private var showAR = false
+    @State private var quantity = 1
 
     var body: some View {
         ScrollView {
@@ -150,8 +152,9 @@ struct CityWProductPage: View {
                     .font(.headline).padding(12).frame(maxWidth: .infinity, alignment: .leading)
                     .background(.white, in: RoundedRectangle(cornerRadius: 10))
                 if product.official {
-                    Link("عرض المنتج في موقع CityW",
-                         destination: URL(string: "https://cityw.com.sa/product/3-seater-fabric-sofa-warm-beige-square-arm/")!)
+                    Stepper("الكمية: \(quantity)", value: $quantity, in: 1...99)
+                    CityWStoreButton(title: "السعر والتوفر والتوصيل", icon: "tag",
+                                     url: CityWStore.root.appendingPathComponent("product/3-seater-fabric-sofa-warm-beige-square-arm/"))
                 }
             }.padding(16)
         }
@@ -159,12 +162,17 @@ struct CityWProductPage: View {
         .navigationBarTitleDisplayMode(.inline)
         .background(CityWDesign.paper)
         .safeAreaInset(edge: .bottom) {
-            HStack {
+            VStack(spacing: 8) {
+                if let cart = CityWStore.add(product, quantity: quantity),
+                   let checkout = CityWStore.add(product, quantity: quantity, checkout: true) {
+                    HStack {
+                        CityWStoreButton(title: "أضف إلى السلة", icon: "cart.badge.plus", url: cart)
+                        CityWStoreButton(title: "اشتر الآن", icon: "bag", url: checkout)
+                    }.buttonStyle(.borderedProminent)
+                }
                 Button { showAR = true } label: {
-                    Label("جرّبه في غرفتك", systemImage: "arkit").frame(maxWidth: .infinity, minHeight: 38)
-                }.buttonStyle(.borderedProminent)
-                Button(action: add) { Image(systemName: "cart.badge.plus").frame(width: 46, height: 38) }
-                    .buttonStyle(.bordered).accessibilityLabel("أضف إلى السلة")
+                    Label("جرّب في غرفتك", systemImage: "arkit").frame(maxWidth: .infinity, minHeight: 36)
+                }.buttonStyle(.bordered)
             }.padding().background(.regularMaterial)
         }
         .fullScreenCover(isPresented: $showAR) { CityWARScreen(product: product) }

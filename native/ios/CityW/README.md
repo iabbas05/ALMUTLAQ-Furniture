@@ -27,18 +27,10 @@ manual entry for a rectangular area of the room.
 - The planner hero image is a Blender render of an illustrative CityW room.
 - `cityw-demo://product/23_88_1` opens the product in the app for testing.
   Website routing requires an approved domain and Apple Associated Domains.
-- Favorites, rooms, and bag are local. Live checkout, customer accounts,
-  cross-device sync, and catalogue/inventory APIs need CityW access.
+- Favorites and saved rooms stay on this device. Shopping opens the CityW storefront in an in-app Safari controller. The cart, checkout, account and orders use the retailer session. An official sofa can be added by quantity from its detail page or a saved room. Demo furniture is planning-only. Old local selections appear under More for explicit transfer.
 - Design follows the approved petrol-blue CityW mockups. Compare running app
   screenshots before signing off on a visual match.
 
 ## Verification status
 
-Swift syntax, Xcode project references, camera permission and URL metadata,
-and bundled JPEG files passed local static checks. Xcode compilation, signing,
-simulator screenshots, and real-device AR/RoomPlan have yet to be verified.
-
-Suggested device run: create a room, place and rotate a piece, save, force quit,
-relaunch, and reopen the same room. Edit and save again, then confirm only one
-entry exists. Test camera permission denied, AR placement/reposition, and a
-LiDAR scan with manual correction before saving.
+GitHub Actions builds and checks the project on macOS. Purchase verification uses a disposable cart up to the checkout form. Payment, order confirmation and hardware AR/LiDAR require separate acceptance.

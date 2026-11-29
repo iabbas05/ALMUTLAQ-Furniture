@@ -1,4 +1,5 @@
 import SwiftUI
+import SafariServices
 
 enum CityWDesign {
     static let teal = Color(red: 0.02, green: 0.34, blue: 0.34)
@@ -53,6 +54,42 @@ struct CityWPhoto: View {
     }
 }
 
+enum CityWStore {
+    static let root = URL(string: "https://cityw.com.sa/")!
+    static let cart = root.appendingPathComponent("cart/")
+    static let shop = root.appendingPathComponent("shop/")
+    static let account = root.appendingPathComponent("my-account/")
+
+    static func add(_ product: CityWProduct, quantity: Int = 1, checkout: Bool = false) -> URL? {
+        guard product.id == "23_88_1", quantity > 0 else { return nil }
+        var url = URLComponents(url: checkout ? root.appendingPathComponent("checkout/") : cart,
+                                resolvingAgainstBaseURL: false)
+        url?.queryItems = [URLQueryItem(name: "add-to-cart", value: "314057"),
+                           URLQueryItem(name: "quantity", value: String(quantity))]
+        return url?.url
+    }
+}
+
+private struct CityWStoreBrowser: UIViewControllerRepresentable {
+    let url: URL
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        SFSafariViewController(url: url)
+    }
+    func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
+}
+
+struct CityWStoreButton: View {
+    let title: String
+    let icon: String
+    let url: URL
+    @State private var presented = false
+
+    var body: some View {
+        Button { presented = true } label: { Label(title, systemImage: icon) }
+            .sheet(isPresented: $presented) { CityWStoreBrowser(url: url).ignoresSafeArea() }
+    }
+}
+
 private enum ShopTab: Hashable {
     case home, shop, rooms, favorites, more
 }
@@ -64,7 +101,7 @@ struct CityWRoot: View {
     @State private var deepLink: CityWProduct?
     @AppStorage("cityw.favorites.v1") private var storedFavorites = ""
     @AppStorage("cityw.bag.v1") private var storedBag = ""
-    @State private var showBag = false
+
 
     private var favorites: Set<String> { Set(storedFavorites.split(separator: ",").map(String.init)) }
     private var bag: [String] { storedBag.split(separator: ",").map(String.init) }
@@ -73,12 +110,10 @@ struct CityWRoot: View {
         TabView(selection: $tab) {
             NavigationStack {
                 CityWCatalogue(home: true, favorites: favorites, toggle: toggle,
-                               add: add, bagCount: bag.count, openBag: { showBag = true },
                                openPlanner: { tab = .rooms })
             }.tabItem { Label("الرئيسية", systemImage: "house") }.tag(ShopTab.home)
             NavigationStack {
                 CityWCatalogue(home: false, favorites: favorites, toggle: toggle,
-                               add: add, bagCount: bag.count, openBag: { showBag = true },
                                openPlanner: { tab = .rooms })
             }.tabItem { Label("تسوق", systemImage: "bag") }.tag(ShopTab.shop)
             NavigationStack {
@@ -95,35 +130,31 @@ struct CityWRoot: View {
                 List(CityWProduct.all.filter { favorites.contains($0.id) }) { product in
                     NavigationLink(product.name) {
                         CityWProductPage(product: product, favorite: true,
-                                         toggle: { toggle(product.id) }, add: { add(product.id) })
+                                         toggle: { toggle(product.id) })
                     }
                 }.navigationTitle("المفضلة")
             }.tabItem { Label("المفضلة", systemImage: "heart") }.tag(ShopTab.favorites)
             NavigationStack {
                 List {
-                    Button { showBag = true } label: { Label("السلة", systemImage: "bag") }
-                    Link(destination: URL(string: "https://cityw.com.sa/")!) {
-                        Label("موقع CityW", systemImage: "globe")
+                    CityWStoreButton(title: "السلة", icon: "cart", url: CityWStore.cart)
+                    CityWStoreButton(title: "حسابي وطلباتي", icon: "person", url: CityWStore.account)
+                    if !bag.isEmpty {
+                        Section("اختياراتك من النسخة السابقة") {
+                            ForEach(CityWProduct.all.filter { bag.contains($0.id) }) { product in
+                                let quantity = bag.filter { $0 == product.id }.count
+                                if let url = CityWStore.add(product, quantity: quantity) {
+                                    CityWStoreButton(title: "أضف " + product.name + " × " + String(quantity),
+                                                     icon: "cart.badge.plus", url: url)
+                                } else { Text(product.name + " · نموذج تخطيط") }
+                            }
+                            Button("مسح قائمة الاختيارات السابقة", role: .destructive) { storedBag = "" }
+                        }
                     }
+                    CityWStoreButton(title: "متجر CityW", icon: "globe", url: CityWStore.root)
                 }.navigationTitle("المزيد")
             }.tabItem { Label("المزيد", systemImage: "square.grid.2x2") }.tag(ShopTab.more)
         }
         .task { initializeStore() }
-        .sheet(isPresented: $showBag) {
-            NavigationStack {
-                List {
-                    if bag.isEmpty { Text("سلتك فارغة") }
-                    ForEach(Array(bag.enumerated()), id: \.offset) { _, sku in
-                        if let product = CityWProduct.product(sku) { Text(product.name) }
-                    }.onDelete { indexes in
-                        var updated = bag
-                        updated.remove(atOffsets: indexes)
-                        storedBag = updated.joined(separator: ",")
-                    }
-                    Text("السلة التجريبية محفوظة على هذا الجهاز.").foregroundStyle(.secondary)
-                }.navigationTitle("السلة")
-            }
-        }
         .onOpenURL { url in
             guard url.scheme == "cityw-demo", url.host == "product" else { return }
             deepLink = CityWProduct.product(url.lastPathComponent)
@@ -131,7 +162,7 @@ struct CityWRoot: View {
         .sheet(item: $deepLink) { product in
             NavigationStack {
                 CityWProductPage(product: product, favorite: favorites.contains(product.id),
-                                 toggle: { toggle(product.id) }, add: { add(product.id) })
+                                 toggle: { toggle(product.id) })
             }
         }
     }
@@ -154,8 +185,4 @@ struct CityWRoot: View {
         storedFavorites = updated.sorted().joined(separator: ",")
     }
 
-    private func add(_ id: String) {
-        storedBag = (bag + [id]).joined(separator: ",")
-        showBag = true
-    }
 }
