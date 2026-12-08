@@ -183,7 +183,6 @@ struct CityWLiveShop: View {
 private struct CityWLiveProductDetail: View {
     let product: CityWLiveShop.Product
     @State private var quantity = 1
-    @State private var showAR = false
 
     var body: some View {
         ScrollView {
@@ -213,8 +212,7 @@ private struct CityWLiveProductDetail: View {
                     Text("اختيار متغيرات هذا المنتج قيد الربط.").foregroundStyle(.secondary)
                 }
                 if let model = product.sku.flatMap(CityWProduct.preview) {
-                    Button("جرّب في غرفتك") { showAR = true }.buttonStyle(.bordered)
-                        .fullScreenCover(isPresented: $showAR) { CityWARScreen(product: model) }
+                    CityWProductExperience(product: model)
                 }
             }.padding()
         }.background(CityWDesign.paper)

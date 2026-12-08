@@ -16,18 +16,22 @@ struct CityWARScreen: View {
     @State private var chosen: CityWProduct?
     @State private var command = Command()
     @State private var hasSelection = false
+    @State private var floorHint = false
+    @State private var hasPlacedItems = false
+    @State private var confirmClear = false
 
     struct Command: Equatable {
         var id = UUID()
         var action: Action = .none
-        enum Action { case none, rotate, remove }
+        enum Action { case none, rotate, remove, clear }
     }
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
             if let session, !scanning {
-                CityWARCamera(session: session, product: chosen ?? product, command: command, selected: $hasSelection)
+                CityWARCamera(session: session, product: chosen ?? product, command: command, selected: $hasSelection,
+                               floorHint: $floorHint, hasPlacedItems: $hasPlacedItems)
                     .ignoresSafeArea()
             } else if unavailable {
                 Text("الكاميرا غير متاحة. تأكد من إذن الكاميرا في الإعدادات.")
@@ -39,13 +43,18 @@ struct CityWARScreen: View {
                     Spacer()
                     Text("Camera Room").bold()
                     if scanningAvailable && session != nil {
-                        Button("مسح LiDAR") { hasSelection = false; scanSize = nil; scanning = true }
+                        Button("مسح LiDAR") { hasSelection = false; hasPlacedItems = false; floorHint = false; scanSize = nil; scanning = true }
                     }
                 }.padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
                 Spacer()
                 if session != nil && !scanning {
                     VStack(alignment: .leading, spacing: 8) {
                         if let scanSize { Text(scanSize).font(.caption) }
+                        if floorHint {
+                            Label("حرّك الكاميرا ببطء باتجاه الأرضية وحاول مرة ثانية.", systemImage: "viewfinder")
+                                .font(.caption).foregroundStyle(.orange)
+                        }
+                        Text((chosen ?? product).name).font(.headline)
                         Text("اختر قطعة والمس الأرضية لإضافتها. اسحب القطعة لتحريكها.").font(.subheadline)
                         ScrollView(.horizontal) {
                             HStack {
@@ -61,6 +70,10 @@ struct CityWARScreen: View {
                             Button { command = Command(action: .rotate) } label: { Label("تدوير", systemImage: "rotate.right") }
                             Button(role: .destructive) { command = Command(action: .remove) } label: { Label("حذف", systemImage: "trash") }
                         }.buttonStyle(.bordered).disabled(!hasSelection)
+                        if hasPlacedItems {
+                            Button("حذف كل القطع", role: .destructive) { confirmClear = true }
+                                .font(.footnote)
+                        }
                     }.padding().frame(maxWidth: .infinity, alignment: .leading)
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
                 }
@@ -75,6 +88,9 @@ struct CityWARScreen: View {
             scanningAvailable = RoomCaptureSession.isSupported
             if scanFirst && scanningAvailable { scanning = true }
             session = ARSession()
+        }
+        .confirmationDialog("تحذف كل القطع من معاينة الكاميرا؟", isPresented: $confirmClear) {
+            Button("حذف الكل", role: .destructive) { command = Command(action: .clear) }
         }
         .fullScreenCover(isPresented: $scanning) {
             if let session {
@@ -94,6 +110,8 @@ private struct CityWARCamera: UIViewRepresentable {
     let product: CityWProduct
     let command: CityWARScreen.Command
     @Binding var selected: Bool
+    @Binding var floorHint: Bool
+    @Binding var hasPlacedItems: Bool
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     func makeUIView(context: Context) -> ARView {
@@ -101,6 +119,18 @@ private struct CityWARCamera: UIViewRepresentable {
         view.session = session
         let config = ARWorldTrackingConfiguration()
         config.planeDetection = .horizontal
+        let coaching = ARCoachingOverlayView()
+        coaching.session = session
+        coaching.goal = .horizontalPlane
+        coaching.activatesAutomatically = true
+        coaching.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(coaching)
+        NSLayoutConstraint.activate([
+            coaching.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            coaching.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            coaching.topAnchor.constraint(equalTo: view.topAnchor),
+            coaching.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
         view.session.run(config)
         let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.place(_:)))
         let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.drag(_:)))
@@ -116,14 +146,27 @@ private struct CityWARCamera: UIViewRepresentable {
         coordinator.parent = self
         guard coordinator.lastCommand != command.id else { return }
         coordinator.lastCommand = command.id
-        guard let item = coordinator.current else { return }
         switch command.action {
         case .none: break
-        case .rotate: item.orientation *= simd_quatf(angle: .pi / 8, axis: [0, 1, 0])
+        case .rotate:
+            if let item = coordinator.current { item.orientation *= simd_quatf(angle: .pi / 8, axis: [0, 1, 0]) }
         case .remove:
-            item.removeFromParent()
+            coordinator.current?.removeFromParent()
             coordinator.current = nil
-            Task { @MainActor in selected = false }
+            coordinator.dragging = nil
+            let remaining = coordinator.root.children.count > 0
+            Task { @MainActor in
+                selected = false
+                hasPlacedItems = remaining
+            }
+        case .clear:
+            for child in Array(coordinator.root.children) { child.removeFromParent() }
+            coordinator.current = nil
+            coordinator.dragging = nil
+            Task { @MainActor in
+                selected = false
+                hasPlacedItems = false
+            }
         }
     }
 
@@ -133,7 +176,7 @@ private struct CityWARCamera: UIViewRepresentable {
         var current: Entity?
         var dragging: Entity?
         var dragOffset: SIMD3<Float> = .zero
-        private let root = AnchorEntity(world: SIMD3<Float>.zero)
+        let root = AnchorEntity(world: SIMD3<Float>.zero)
 
         init(_ parent: CityWARCamera) {
             self.parent = parent
@@ -165,7 +208,11 @@ private struct CityWARCamera: UIViewRepresentable {
                 parent.selected = true
                 return
             }
-            guard let position = floor(at: point, in: view) else { return }
+            guard let position = floor(at: point, in: view) else {
+                parent.floorHint = true
+                return
+            }
+            parent.floorHint = false
             if root.scene == nil { view.scene.addAnchor(root) }
             let item = Entity()
             for part in CityWFurniture.parts(parent.product) {
@@ -179,6 +226,7 @@ private struct CityWARCamera: UIViewRepresentable {
             item.generateCollisionShapes(recursive: true)
             root.addChild(item)
             item.setPosition(position, relativeTo: nil)
+            parent.hasPlacedItems = true
             current = item
             parent.selected = true
         }

@@ -133,7 +133,6 @@ struct CityWProductPage: View {
     let product: CityWProduct
     let favorite: Bool
     let toggle: () -> Void
-    @State private var showAR = false
     @State private var quantity = 1
 
     var body: some View {
@@ -147,11 +146,7 @@ struct CityWProductPage: View {
                     Button(action: toggle) { Image(systemName: favorite ? "heart.fill" : "heart") }
                         .frame(width: 44, height: 44).accessibilityLabel("المفضلة")
                 }
-                Text("مقاسات الديمو · عرض × عمق × ارتفاع")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                Text("\(product.width.formatted()) × \(product.depth.formatted()) × \(product.height.formatted()) م")
-                    .font(.headline).padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 10))
+                CityWProductExperience(product: product)
                 if product.official {
                     Stepper("الكمية: \(quantity)", value: $quantity, in: 1...99)
                 }
@@ -165,11 +160,8 @@ struct CityWProductPage: View {
                 if let id = CityWStore.id(for: product) {
                     CityWAddToCart(id: id, quantity: quantity).buttonStyle(.borderedProminent)
                 }
-                Button { showAR = true } label: {
-                    Label("جرّب في غرفتك", systemImage: "arkit").frame(maxWidth: .infinity, minHeight: 36)
-                }.buttonStyle(.bordered)
+
             }.padding().background(.regularMaterial)
         }
-        .fullScreenCover(isPresented: $showAR) { CityWARScreen(product: product) }
     }
 }

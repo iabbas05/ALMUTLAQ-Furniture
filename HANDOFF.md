@@ -1,1 +1,10 @@
-CityW 0.11 uses three measured procedural product previews from img2threejs spec-based work. GLB, USDZ and thumbnails are generated through Three.js. The iPhone planner/AR and WebXR viewer share part data. The saved-room menu creates an HTTPS viewer link carrying a snapshot with dimensions and item transforms, without customer identity. Serve native/ios/CityW/WebXR and configure its URL. Real iPhone AR and PICO headset acceptance are pending.
+# CityW 0.12
+
+The native product page now shows dimensions, interactive 360-degree inspection and phone-camera AR together. The same measured CityW geometry is used in the preview, planner and AR. ARKit coaching guides surface discovery. Delete and reset controls distinguish selection from the full layout.
+
+References reviewed for interaction patterns only:
+- ali-moradi-design/3d-furniture-ar: filtered product listings, product details with dimensions, 3D inspection and the room action.
+- ianfromdover/furniture-ar: surface placement and move, rotate and remove gestures.
+- Akanksha0401/AR-Furniture-E-commerce-website: furniture product to iPhone AR journey.
+
+Device acceptance: camera permission, unsupported hardware, floor discovery, movement, rotation and reset. PICO room links need a configured HTTPS viewer. Merchant account and payment integration are pending. There are no new Blender assets or external code copies.
