@@ -1,0 +1,5 @@
+*{box-sizing:border-box}body{margin:0;background:#f5f3ee;color:#173b38;font:17px system-ui,sans-serif}
+header{padding:1rem 1.5rem;background:#fff;border-bottom:1px solid #e1e6e2}
+h1{font-size:1.6rem;margin:.3rem 0}p{margin:.5rem 0;color:#46615f}
+button{background:#17645d;color:#fff;border:0;border-radius:.55rem;padding:.7rem 1.1rem;font:inherit;cursor:pointer}
+main{height:72vh;width:100%;min-height:250px}canvas{display:block;touch-action:none}

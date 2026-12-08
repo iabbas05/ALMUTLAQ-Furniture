@@ -1,0 +1,341 @@
+// !$*UTF8*$!
+{
+	"archiveVersion" = 1;
+	"classes" = {
+	};
+	"objectVersion" = 56;
+	"objects" = {
+		"F27EE16B26F896EDA7503872" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "CityWApp.swift";
+			"sourceTree" = "<group>";
+		};
+		"645BF89CF43DFD61FCD8AA2A" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "CityWARScreen.swift";
+			"sourceTree" = "<group>";
+		};
+		"52EA8881AD75A117BB3DEDC5" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "CityWCart.swift";
+			"sourceTree" = "<group>";
+		};
+		"7AEAAE2E9235D68226B0C7BE" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "CityWCatalogue.swift";
+			"sourceTree" = "<group>";
+		};
+		"A30FFF5B0DF6158E47AD729E" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "CityWCommerce.swift";
+			"sourceTree" = "<group>";
+		};
+		"479BDA3BE1527C8483AA2F23" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "CityWProductExperience.swift";
+			"sourceTree" = "<group>";
+		};
+		"37575EB53F3D17CDBA98ECE0" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "CityWRoomGeometry.swift";
+			"sourceTree" = "<group>";
+		};
+		"60884DC906D09AF7523A5B7C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "CityWRoomShare.swift";
+			"sourceTree" = "<group>";
+		};
+		"1361E3978B7F4D24AB505B6E" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "CityWRoomsView.swift";
+			"sourceTree" = "<group>";
+		};
+		"DEE0EB68B6521D92374FC1B0" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "CityWScan.swift";
+			"sourceTree" = "<group>";
+		};
+		"6BB9BF2DCA3AF460990A9B2C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "SavedRooms.swift";
+			"sourceTree" = "<group>";
+		};
+		"2D13A2993122FDB96CCA0094" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "image.jpeg";
+			"path" = "Assets/cityw-milo.jpg";
+			"sourceTree" = "<group>";
+		};
+		"68FA6965215E1CF77CCDCF8F" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.json";
+			"path" = "Assets/cityw-models.json";
+			"sourceTree" = "<group>";
+		};
+		"8CE3EFEA74C375EEAB2AE1A9" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "image.jpeg";
+			"path" = "Assets/cityw-oak.jpg";
+			"sourceTree" = "<group>";
+		};
+		"2841DF24BBE30202CB031F52" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "image.jpeg";
+			"path" = "Assets/cityw-sofa.jpg";
+			"sourceTree" = "<group>";
+		};
+		"30FE55748BFCC77C46B41CB5" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.xml";
+			"path" = "Info.plist";
+			"sourceTree" = "<group>";
+		};
+		"E1037AF453528479F2562EAA" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.application";
+			"path" = "CityW.app";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"27376E0C7D98A85EF39644D5" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"E1037AF453528479F2562EAA",
+			);
+			"name" = "Products";
+			"sourceTree" = "<group>";
+		};
+		"9AFDE7F8F39E0760D65BDBC5" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"F27EE16B26F896EDA7503872",
+				"645BF89CF43DFD61FCD8AA2A",
+				"52EA8881AD75A117BB3DEDC5",
+				"7AEAAE2E9235D68226B0C7BE",
+				"A30FFF5B0DF6158E47AD729E",
+				"479BDA3BE1527C8483AA2F23",
+				"37575EB53F3D17CDBA98ECE0",
+				"60884DC906D09AF7523A5B7C",
+				"1361E3978B7F4D24AB505B6E",
+				"DEE0EB68B6521D92374FC1B0",
+				"6BB9BF2DCA3AF460990A9B2C",
+				"2D13A2993122FDB96CCA0094",
+				"68FA6965215E1CF77CCDCF8F",
+				"8CE3EFEA74C375EEAB2AE1A9",
+				"2841DF24BBE30202CB031F52",
+				"30FE55748BFCC77C46B41CB5",
+				"27376E0C7D98A85EF39644D5",
+			);
+			"sourceTree" = "<group>";
+		};
+		"ADBF2A7E925260D30804AD46" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+			};
+		};
+		"97EA59459CE2CD2C081B49D2" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
+			};
+		};
+		"1B9DAA1375A387B9D21031EF" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = (
+				"ADBF2A7E925260D30804AD46",
+				"97EA59459CE2CD2C081B49D2",
+			);
+			"defaultConfigurationIsVisible" = 0;
+			"defaultConfigurationName" = "Release";
+		};
+		"C30EBC9344CFB7A1C3F1AB0A" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"PRODUCT_NAME" = "CityW";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "sa.cityw.app.preview";
+				"SWIFT_VERSION" = "5.0";
+				"INFOPLIST_FILE" = "Info.plist";
+				"TARGETED_DEVICE_FAMILY" = "1,2";
+				"CURRENT_PROJECT_VERSION" = "15";
+				"MARKETING_VERSION" = "0.15";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+			};
+		};
+		"7320F091D944CBFEF9A70ACE" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"PRODUCT_NAME" = "CityW";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "sa.cityw.app.preview";
+				"SWIFT_VERSION" = "5.0";
+				"INFOPLIST_FILE" = "Info.plist";
+				"TARGETED_DEVICE_FAMILY" = "1,2";
+				"CURRENT_PROJECT_VERSION" = "15";
+				"MARKETING_VERSION" = "0.15";
+				"CODE_SIGN_STYLE" = "Automatic";
+			};
+		};
+		"2B29651C5D60CB44D2936B9D" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = (
+				"C30EBC9344CFB7A1C3F1AB0A",
+				"7320F091D944CBFEF9A70ACE",
+			);
+			"defaultConfigurationIsVisible" = 0;
+			"defaultConfigurationName" = "Release";
+		};
+		"7C137E5CA7323F035FD55CA9" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "F27EE16B26F896EDA7503872";
+		};
+		"FCC8AAA503F577C3F1D2BEED" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "645BF89CF43DFD61FCD8AA2A";
+		};
+		"8CC20D0EC4185CE6E113D861" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "52EA8881AD75A117BB3DEDC5";
+		};
+		"ED9FA811E87D8231B0730D6E" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "7AEAAE2E9235D68226B0C7BE";
+		};
+		"531010A294168FAE557CBDC4" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "A30FFF5B0DF6158E47AD729E";
+		};
+		"A27051B93B57F253821AF5EC" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "479BDA3BE1527C8483AA2F23";
+		};
+		"2D8892B710E4DABC63765785" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "37575EB53F3D17CDBA98ECE0";
+		};
+		"0E29F94AD5ADAB9B558DE68C" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "60884DC906D09AF7523A5B7C";
+		};
+		"2A3575581052BC8E29B9B4EF" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "1361E3978B7F4D24AB505B6E";
+		};
+		"AD6D2DFB4BD7E38E4067AE10" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "DEE0EB68B6521D92374FC1B0";
+		};
+		"041626BA19444DFF69E13DE8" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "6BB9BF2DCA3AF460990A9B2C";
+		};
+		"EB4112D62C85F32E479076DB" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = (
+				"7C137E5CA7323F035FD55CA9",
+				"FCC8AAA503F577C3F1D2BEED",
+				"8CC20D0EC4185CE6E113D861",
+				"ED9FA811E87D8231B0730D6E",
+				"531010A294168FAE557CBDC4",
+				"A27051B93B57F253821AF5EC",
+				"2D8892B710E4DABC63765785",
+				"0E29F94AD5ADAB9B558DE68C",
+				"2A3575581052BC8E29B9B4EF",
+				"AD6D2DFB4BD7E38E4067AE10",
+				"041626BA19444DFF69E13DE8",
+			);
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"196D54BCA6CFF6CA592E545E" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = (
+			);
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"80448F69D1465B9D01489D29" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "2D13A2993122FDB96CCA0094";
+		};
+		"739EDE05462EA33B33DCC026" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "68FA6965215E1CF77CCDCF8F";
+		};
+		"D09F955D23D6912E19D6C4BE" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "8CE3EFEA74C375EEAB2AE1A9";
+		};
+		"FF879348B0BEC830E77646BE" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "2841DF24BBE30202CB031F52";
+		};
+		"C46655FC9E962BD37E82C5BC" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = (
+				"80448F69D1465B9D01489D29",
+				"739EDE05462EA33B33DCC026",
+				"D09F955D23D6912E19D6C4BE",
+				"FF879348B0BEC830E77646BE",
+			);
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"D3969A270AEA57B733611A5E" = {
+			"isa" = "PBXNativeTarget";
+			"name" = "CityW";
+			"productName" = "CityW";
+			"productType" = "com.apple.product-type.application";
+			"productReference" = "E1037AF453528479F2562EAA";
+			"buildConfigurationList" = "2B29651C5D60CB44D2936B9D";
+			"buildRules" = (
+			);
+			"dependencies" = (
+			);
+			"buildPhases" = (
+				"EB4112D62C85F32E479076DB",
+				"196D54BCA6CFF6CA592E545E",
+				"C46655FC9E962BD37E82C5BC",
+			);
+		};
+		"38A8DF01B1DF307679BA022F" = {
+			"isa" = "PBXProject";
+			"mainGroup" = "9AFDE7F8F39E0760D65BDBC5";
+			"productRefGroup" = "27376E0C7D98A85EF39644D5";
+			"buildConfigurationList" = "1B9DAA1375A387B9D21031EF";
+			"compatibilityVersion" = "Xcode 14.0";
+			"developmentRegion" = "ar";
+			"knownRegions" = (
+				"ar",
+				"en",
+				"Base",
+			);
+			"targets" = (
+				"D3969A270AEA57B733611A5E",
+			);
+			"projectDirPath" = "";
+			"projectRoot" = "";
+			"attributes" = {
+				"LastUpgradeCheck" = "1600";
+			};
+		};
+	};
+	"rootObject" = "38A8DF01B1DF307679BA022F";
+}
