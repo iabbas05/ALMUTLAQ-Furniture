@@ -61,7 +61,7 @@ struct CityWLiveShop: View {
                         Text("CityW").font(.title.bold())
                         Text("أثاث لكل غرفة").font(.subheadline)
                     }.padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                    CityWPhoto(name: "cityw-room").frame(width: 150, height: 88).clipped()
+                    CityWPhoto(name: "cityw-sofa").frame(width: 150, height: 88).clipped()
                 }.foregroundStyle(.white).background(CityWDesign.teal)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                 ScrollView(.horizontal, showsIndicators: false) {

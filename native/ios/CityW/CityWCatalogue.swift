@@ -47,7 +47,7 @@ struct CityWCatalogue: View {
                                 .tint(.white)
                         }
                     }.padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                    CityWPhoto(name: home ? "cityw-room" : "cityw-sofa")
+                    CityWPhoto(name: "cityw-sofa")
                         .frame(width: 148, height: 130).clipped().accessibilityHidden(true)
                 }
                 .foregroundStyle(.white).background(CityWDesign.teal)

@@ -53,7 +53,7 @@ def main():
     sources = [reference(path.name, "sourcecode.swift") for path in sorted(ROOT.glob("*.swift"))]
     resources = [
         reference(path.relative_to(ROOT).as_posix(), "image.jpeg" if path.suffix == ".jpg" else "text.json")
-        for path in sorted((ROOT / "Assets").iterdir()) if path.suffix in {".jpg", ".json"}
+        for path in sorted((ROOT / "Assets").iterdir()) if path.name in {"cityw-sofa.jpg", "cityw-oak.jpg", "cityw-milo.jpg", "cityw-models.json"}
     ]
     info = reference("Info.plist", "text.plist.xml")
     product = obj("PBXFileReference", "CityW.app", explicitFileType="wrapper.application",
@@ -64,7 +64,7 @@ def main():
     target_config = config_list("Target", {
         "PRODUCT_NAME": "CityW", "PRODUCT_BUNDLE_IDENTIFIER": "sa.cityw.app.preview",
         "SWIFT_VERSION": "5.0", "INFOPLIST_FILE": "Info.plist", "TARGETED_DEVICE_FAMILY": "1,2",
-        "CURRENT_PROJECT_VERSION": "10", "MARKETING_VERSION": "0.10", "CODE_SIGN_STYLE": "Automatic",
+        "CURRENT_PROJECT_VERSION": "11", "MARKETING_VERSION": "0.11", "CODE_SIGN_STYLE": "Automatic",
     })
     target = obj("PBXNativeTarget", "CityW", name="CityW", productName="CityW",
                  productType="com.apple.product-type.application", productReference=product,
