@@ -12,7 +12,7 @@ struct CityWRoomsView: View {
     var body: some View {
         List {
             NavigationLink {
-                CityWARScreen(product: CityWProduct.all[0], scanFirst: true)
+                CityWARScreen(product: CityWProduct.all[0], scanFirst: true, savedRooms: store)
                     .toolbar(.hidden, for: .navigationBar)
             } label: { Label("Camera Room · مسح وتجربة الأثاث", systemImage: "camera.viewfinder") }
 

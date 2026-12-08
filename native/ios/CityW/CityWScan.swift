@@ -6,6 +6,7 @@ import simd
 
 struct CityWScanScreen: View {
     var session: ARSession? = nil
+    var onFrame: ((CityWScannedFrame) -> Void)? = nil
     let apply: (Double, Double) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var permitted = false
@@ -17,7 +18,10 @@ struct CityWScanScreen: View {
             ZStack {
                 if permitted {
                     CityWScanCapture(stop: stop, session: session) { result in
-                        if let (width, depth) = result { apply(width, depth) } else { failed = true }
+                        if let result {
+                            onFrame?(result)
+                            apply(result.width, result.depth)
+                        } else { failed = true }
                     }.ignoresSafeArea(edges: .bottom)
                 } else {
                     ProgressView()
@@ -50,7 +54,7 @@ struct CityWScanScreen: View {
 private struct CityWScanCapture: UIViewRepresentable {
     let stop: Bool
     let session: ARSession?
-    let complete: ((Double, Double)?) -> Void
+    let complete: (CityWScannedFrame?) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(complete: complete) }
     func makeUIView(context: Context) -> RoomCaptureView {
@@ -72,9 +76,9 @@ private struct CityWScanCapture: UIViewRepresentable {
 
     @objc(CityWRoomCaptureCoordinator)
     final class Coordinator: NSObject, RoomCaptureViewDelegate {
-        let complete: ((Double, Double)?) -> Void
+        let complete: (CityWScannedFrame?) -> Void
         var stopped = false
-        init(complete: @escaping ((Double, Double)?) -> Void) { self.complete = complete }
+        init(complete: @escaping (CityWScannedFrame?) -> Void) { self.complete = complete }
 
         // Each capture needs a live completion closure supplied by its SwiftUI view.
         required init?(coder: NSCoder) { return nil }
@@ -86,11 +90,11 @@ private struct CityWScanCapture: UIViewRepresentable {
         }
 
         func captureView(didPresent processedResult: CapturedRoom, error: Error?) {
-            let estimate = error == nil ? Self.dimensions(processedResult) : nil
+            let estimate = error == nil ? Self.frame(processedResult) : nil
             DispatchQueue.main.async { self.complete(estimate) }
         }
 
-        static func dimensions(_ room: CapturedRoom) -> (Double, Double)? {
+        static func frame(_ room: CapturedRoom) -> CityWScannedFrame? {
             let walls = room.walls.map { wall in
                 let origin = wall.transform.columns.3
                 let direction = wall.transform.columns.0
@@ -98,7 +102,7 @@ private struct CityWScanCapture: UIViewRepresentable {
                 let extent = SIMD2(Double(direction.x), Double(direction.z)) * Double(wall.dimensions.x) / 2
                 return CityWWallSegment(start: center - extent, end: center + extent)
             }
-            return CityWRoomGeometry.rectangle(walls)
+            return CityWRoomGeometry.scannedFrame(walls)
         }
     }
 }

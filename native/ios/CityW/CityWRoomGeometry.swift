@@ -5,9 +5,38 @@ struct CityWWallSegment {
     let end: SIMD2<Double>
 }
 
+struct CityWScannedFrame {
+    let width: Double
+    let depth: Double
+    let center: SIMD2<Double>
+    let widthAxis: SIMD2<Double>
+
+    func localPoint(_ world: SIMD2<Double>) -> SIMD2<Double> {
+        let p = world - center
+        return SIMD2(p.x * widthAxis.x + p.y * widthAxis.y,
+                     -p.x * widthAxis.y + p.y * widthAxis.x)
+    }
+
+    func localYaw(_ worldYaw: Double) -> Double {
+        worldYaw + atan2(widthAxis.y, widthAxis.x)
+    }
+
+    func contains(center: SIMD2<Double>, width itemWidth: Double, depth itemDepth: Double,
+                  yaw: Double) -> Bool {
+        let halfX = (abs(cos(yaw)) * itemWidth + abs(sin(yaw)) * itemDepth) / 2
+        let halfZ = (abs(sin(yaw)) * itemWidth + abs(cos(yaw)) * itemDepth) / 2
+        return abs(center.x) + halfX <= width / 2 + 0.001 &&
+               abs(center.y) + halfZ <= depth / 2 + 0.001
+    }
+}
+
 enum CityWRoomGeometry {
     /// The editor supports one closed rectangular outline. Keep unusual scans in manual mode.
     static func rectangle(_ walls: [CityWWallSegment]) -> (Double, Double)? {
+        scannedFrame(walls).map { ($0.width, $0.depth) }
+    }
+
+    static func scannedFrame(_ walls: [CityWWallSegment]) -> CityWScannedFrame? {
         guard walls.count == 4 else { return nil }
         func length(_ v: SIMD2<Double>) -> Double { hypot(v.x, v.y) }
         guard let baseline = walls.max(by: { length($0.end - $0.start) < length($1.end - $1.start) })
@@ -44,6 +73,8 @@ enum CityWRoomGeometry {
                 return nil
             }
         }
-        return edges.count == 4 ? (width, depth) : nil
+        guard edges.count == 4 else { return nil }
+        let center = baseline.start + u * ((minX + maxX) / 2) + v * ((minY + maxY) / 2)
+        return CityWScannedFrame(width: width, depth: depth, center: center, widthAxis: u)
     }
 }

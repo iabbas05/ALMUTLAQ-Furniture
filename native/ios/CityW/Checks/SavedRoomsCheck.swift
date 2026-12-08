@@ -56,6 +56,16 @@ struct SavedRoomsCheck {
             }
         }
         let rectangle = polygon([[0, 0], [4.8, 0], [4.8, 3.6], [0, 3.6]])
+        let frame = CityWRoomGeometry.scannedFrame(rectangle)!
+        let worldPoint = SIMD2(12 + 2.4 * cos(angle) - 1.8 * sin(angle),
+                               -7 + 2.4 * sin(angle) + 1.8 * cos(angle))
+        let local = frame.localPoint(worldPoint)
+        precondition(abs(local.x) < 0.001 && abs(local.y) < 0.001)
+        let yaw = frame.localYaw(-angle)
+        precondition(abs(sin(yaw)) < 0.001)
+        precondition(frame.contains(center: .zero, width: 2.30, depth: 1.01, yaw: yaw))
+        precondition(!frame.contains(center: SIMD2(2, 0), width: 2.30, depth: 1.01, yaw: yaw))
+        precondition(!frame.contains(center: .zero, width: 4, depth: 1, yaw: .pi / 2))
         let size = CityWRoomGeometry.rectangle(rectangle)
         precondition(abs((size?.0 ?? 0) - 4.8) < 0.001 && abs((size?.1 ?? 0) - 3.6) < 0.001)
         precondition(CityWRoomGeometry.rectangle(Array(rectangle.dropLast())) == nil)

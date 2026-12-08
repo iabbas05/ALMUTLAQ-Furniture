@@ -1,3 +1,7 @@
+# CityW 0.13
+
+Camera Room now saves the arrangement from a successful rectangular LiDAR scan into the existing planner. Coordinates and heading are relative to the scanned walls. Items extending outside the room must be moved before saving. PICO sharing uses the existing room export. Tests cover transformed center, heading and item bounds. Device acceptance remains pending.
+
 # CityW 0.12
 
 The native product page now shows dimensions, interactive 360-degree inspection and phone-camera AR together. The same measured CityW geometry is used in the preview, planner and AR. ARKit coaching guides surface discovery. Delete and reset controls distinguish selection from the full layout.
