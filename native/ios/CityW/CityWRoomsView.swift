@@ -5,6 +5,7 @@ import SwiftUI
 struct CityWRoomsView: View {
     @ObservedObject var store: CityWSavedRooms
     @State private var selected: CityWRoom?
+    @State private var sharedRoom: CityWRoom?
     @State private var deletion: CityWRoom?
     @State private var deleteFailed = false
 
@@ -31,12 +32,23 @@ struct CityWRoomsView: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
+                .contextMenu {
+                    Button { sharedRoom = room } label: {
+                        Label("عرض على PICO", systemImage: "visionpro")
+                    }
+                }
+                .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                    Button { sharedRoom = room } label: {
+                        Label("عرض على PICO", systemImage: "visionpro")
+                    }.tint(CityWDesign.teal)
+                }
                 .swipeActions(allowsFullSwipe: false) {
                     Button("حذف", role: .destructive) { deletion = room }
                 }
             }
         }
         .navigationTitle("غرفي")
+        .sheet(item: $sharedRoom) { room in CityWRoomShare(room: room) }
         .sheet(item: $selected) { room in
             NavigationStack { CityWRoomEditor(draft: room, store: store) }
         }
@@ -383,7 +395,14 @@ private struct CityWRoomScene: UIViewRepresentable {
             group.eulerAngles.y = Float(item.rotationDegrees * .pi / 180)
             for part in CityWFurniture.parts(product) {
                 let color = index == selected ? part.color.withAlphaComponent(0.85) : part.color
-                let node = box(Double(part.size.x), Double(part.size.y), Double(part.size.z), color, Double(part.radius))
+                let node: SCNNode
+                if part.cylinder {
+                    let cylinder = SCNCylinder(radius: CGFloat(part.size.x / 2), height: CGFloat(part.size.y))
+                    cylinder.firstMaterial?.diffuse.contents = color
+                    node = SCNNode(geometry: cylinder)
+                } else {
+                    node = box(Double(part.size.x), Double(part.size.y), Double(part.size.z), color, Double(part.radius))
+                }
                 node.position = SCNVector3(part.center.x, part.center.y, part.center.z)
                 group.addChildNode(node)
             }

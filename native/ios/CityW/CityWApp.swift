@@ -33,6 +33,10 @@ struct CityWProduct: Identifiable, Hashable {
     static let all = [
         Self(id: "23_88_1", name: "كنبة قماش ٣ مقاعد بلون بيج", photo: "cityw-sofa",
              category: "غرف المعيشة", width: 2.30, depth: 1.01, height: 0.78, official: true),
+        Self(id: "7_30_629-CENTER", name: "طاولة وسط دائرية من طقم البلوط", photo: "cityw-oak",
+             category: "الطاولات", width: 1.10, depth: 1.10, height: 0.45, official: true),
+        Self(id: "6_30_142", name: "طاولة تلفزيون Milo", photo: "cityw-milo",
+             category: "الطاولات", width: 1.40, depth: 0.40, height: 0.63, official: true),
         Self(id: "DEMO-TABLE", name: "طاولة وسط خشبية", photo: "cityw-table",
              category: "الطاولات", width: 1.01, depth: 0.66, height: 0.37, official: false),
         Self(id: "DEMO-BENCH", name: "طاولة تلفزيون", photo: "cityw-bench",
@@ -40,6 +44,7 @@ struct CityWProduct: Identifiable, Hashable {
     ]
 
     static func product(_ sku: String) -> Self? { all.first { $0.id == sku } }
+    static func preview(_ sku: String) -> Self? { product(sku == "7_30_629" ? "7_30_629-CENTER" : sku) }
 }
 
 struct CityWPhoto: View {

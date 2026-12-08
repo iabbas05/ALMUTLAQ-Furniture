@@ -212,7 +212,7 @@ private struct CityWLiveProductDetail: View {
                 } else if product.is_in_stock {
                     Text("اختيار متغيرات هذا المنتج قيد الربط.").foregroundStyle(.secondary)
                 }
-                if let model = product.sku.flatMap(CityWProduct.product) {
+                if let model = product.sku.flatMap(CityWProduct.preview) {
                     Button("جرّب في غرفتك") { showAR = true }.buttonStyle(.bordered)
                         .fullScreenCover(isPresented: $showAR) { CityWARScreen(product: model) }
                 }

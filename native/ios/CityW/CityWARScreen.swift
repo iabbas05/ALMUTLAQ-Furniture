@@ -49,7 +49,7 @@ struct CityWARScreen: View {
                         Text("اختر قطعة والمس الأرضية لإضافتها. اسحب القطعة لتحريكها.").font(.subheadline)
                         ScrollView(.horizontal) {
                             HStack {
-                                ForEach(CityWProduct.all) { item in
+                                ForEach(CityWProduct.all.filter(\.official)) { item in
                                     Button { chosen = item } label: {
                                         Text(item.name).lineLimit(1)
                                             .fontWeight((chosen ?? product).id == item.id ? .bold : .regular)
@@ -169,7 +169,9 @@ private struct CityWARCamera: UIViewRepresentable {
             if root.scene == nil { view.scene.addAnchor(root) }
             let item = Entity()
             for part in CityWFurniture.parts(parent.product) {
-                let mesh = MeshResource.generateBox(size: part.size, cornerRadius: part.radius)
+                let mesh = part.cylinder
+                    ? MeshResource.generateCylinder(height: part.size.y, radius: part.size.x / 2)
+                    : MeshResource.generateBox(size: part.size, cornerRadius: part.radius)
                 let piece = ModelEntity(mesh: mesh, materials: [SimpleMaterial(color: part.color, isMetallic: false)])
                 piece.position = part.center
                 item.addChild(piece)
@@ -208,9 +210,31 @@ enum CityWFurniture {
         var center: SIMD3<Float>
         var color: UIColor
         var radius: Float
+        var cylinder = false
     }
 
+    private struct ModelPart: Decodable {
+        let size: SIMD3<Float>
+        let center: SIMD3<Float>
+        let color: SIMD3<Double>
+        let radius: Float
+        let shape: String
+
+        var furniturePart: Part {
+            Part(size: size, center: center,
+                 color: UIColor(red: CGFloat(color.x), green: CGFloat(color.y), blue: CGFloat(color.z), alpha: 1),
+                 radius: radius, cylinder: shape == "cylinder")
+        }
+    }
+
+    private static let catalogueParts: [String: [ModelPart]] = {
+        guard let url = Bundle.main.url(forResource: "cityw-models", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return [:] }
+        return (try? JSONDecoder().decode([String: [ModelPart]].self, from: data)) ?? [:]
+    }()
+
     static func parts(_ product: CityWProduct) -> [Part] {
+        if let parts = catalogueParts[product.id] { return parts.map(\.furniturePart) }
         let w = Float(product.width), d = Float(product.depth), h = Float(product.height)
         let linen = UIColor(red: 0.81, green: 0.75, blue: 0.64, alpha: 1)
         let wood = UIColor(red: 0.34, green: 0.22, blue: 0.12, alpha: 1)
