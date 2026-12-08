@@ -321,7 +321,7 @@ private struct CityWARCamera: UIViewRepresentable {
             if let end = renderedMeasure.end, let distance = renderedMeasure.distance {
                 let delta = vector(end - start)
                 let segment = ModelEntity(
-                    mesh: .generateCylinder(height: Float(distance), radius: 0.004), materials: [material])
+                    mesh: CityWCylinderMesh.make(height: Float(distance), radius: 0.004), materials: [material])
                 measurementAnchor.addChild(segment)
                 segment.setPosition(vector((start + end) / 2), relativeTo: nil)
                 segment.orientation = simd_quatf(from: [0, 1, 0], to: simd_normalize(delta))
@@ -355,7 +355,7 @@ private struct CityWARCamera: UIViewRepresentable {
                 let delta = b - a
                 let length = simd_length(delta)
                 guard length >= 0.05 else { continue }
-                let segment = ModelEntity(mesh: .generateCylinder(height: length, radius: 0.012),
+                let segment = ModelEntity(mesh: CityWCylinderMesh.make(height: length, radius: 0.012),
                                           materials: [material])
                 routeAnchor.addChild(segment)
                 segment.setPosition((a + b) / 2 + elevation, relativeTo: nil)
@@ -443,7 +443,7 @@ private struct CityWARCamera: UIViewRepresentable {
             item.name = parent.product.id
             for part in CityWFurniture.parts(parent.product) {
                 let mesh = part.cylinder
-                    ? MeshResource.generateCylinder(height: part.size.y, radius: part.size.x / 2)
+                    ? CityWCylinderMesh.make(height: part.size.y, radius: part.size.x / 2)
                     : MeshResource.generateBox(size: part.size, cornerRadius: part.radius)
                 let piece = ModelEntity(mesh: mesh, materials: [SimpleMaterial(color: part.color, isMetallic: false)])
                 piece.position = part.center
@@ -533,5 +533,40 @@ enum CityWFurniture {
             result.append(part([w * 0.253, h * 0.28, d * 0.70], [seat * w * 0.257, h * 0.36, d * 0.12], linen, 0.05))
         }
         return result
+    }
+}
+
+@MainActor
+private enum CityWCylinderMesh {
+    static func make(height: Float, radius: Float) -> MeshResource {
+        if #available(iOS 18.0, *) {
+            return .generateCylinder(height: height, radius: radius)
+        }
+        let divisions = 40
+        let half = height / 2
+        var positions: [SIMD3<Float>] = []
+        var normals: [SIMD3<Float>] = []
+        var indices: [UInt32] = []
+        for index in 0..<divisions {
+            let angles = [index, index + 1].map { Float($0) * 2 * .pi / Float(divisions) }
+            let a = SIMD3<Float>(cos(angles[0]), 0, sin(angles[0]))
+            let b = SIMD3<Float>(cos(angles[1]), 0, sin(angles[1]))
+            let low = SIMD3<Float>(0, -half, 0)
+            let high = SIMD3<Float>(0, half, 0)
+            let offset = UInt32(positions.count)
+            positions += [a * radius + low, a * radius + high, b * radius + low, b * radius + high,
+                          high, b * radius + high, a * radius + high,
+                          low, a * radius + low, b * radius + low]
+            normals += [a, a, b, b] + Array(repeating: [0, 1, 0], count: 3)
+                                   + Array(repeating: [0, -1, 0], count: 3)
+            let faces: [UInt32] = [0, 1, 2, 2, 1, 3, 4, 5, 6, 7, 8, 9]
+            indices += faces.map { offset + $0 }
+        }
+        var mesh = MeshDescriptor(name: "CityW cylinder")
+        mesh.positions = MeshBuffers.Positions(positions)
+        mesh.normals = MeshBuffers.Normals(normals)
+        mesh.primitives = .triangles(indices)
+        return (try? MeshResource.generate(from: [mesh]))
+            ?? .generateBox(size: [radius * 2, height, radius * 2])
     }
 }
