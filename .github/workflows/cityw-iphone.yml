@@ -20,9 +20,21 @@ jobs:
           done
           exit 1
       - name: Verify saved-room checks and build simulator
-        run: cd "$CITYW_DIR" && bash build-ios.sh simulator
+        run: |
+          set -o pipefail
+          cd "$CITYW_DIR"
+          bash build-ios.sh simulator 2>&1 | tee simulator-build.log
       - name: Build device package
-        run: cd "$CITYW_DIR" && bash build-ios.sh unsigned
+        run: |
+          set -o pipefail
+          cd "$CITYW_DIR"
+          bash build-ios.sh unsigned 2>&1 | tee device-build.log
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: CityW-Build-Diagnostics
+          path: ${{ env.CITYW_DIR }}/*-build.log
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: CityW-iPhone-IPA

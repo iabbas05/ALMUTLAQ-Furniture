@@ -557,8 +557,10 @@ private enum CityWCylinderMesh {
             positions += [a * radius + low, a * radius + high, b * radius + low, b * radius + high,
                           high, b * radius + high, a * radius + high,
                           low, a * radius + low, b * radius + low]
-            normals += [a, a, b, b] + Array(repeating: [0, 1, 0], count: 3)
-                                   + Array(repeating: [0, -1, 0], count: 3)
+            let topNormal = SIMD3<Float>(0, 1, 0)
+            let bottomNormal = SIMD3<Float>(0, -1, 0)
+            normals.append(contentsOf: [a, a, b, b, topNormal, topNormal, topNormal,
+                                        bottomNormal, bottomNormal, bottomNormal])
             let faces: [UInt32] = [0, 1, 2, 2, 1, 3, 4, 5, 6, 7, 8, 9]
             indices += faces.map { offset + $0 }
         }
