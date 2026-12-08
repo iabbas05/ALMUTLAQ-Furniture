@@ -554,9 +554,16 @@ private enum CityWCylinderMesh {
             let low = SIMD3<Float>(0, -half, 0)
             let high = SIMD3<Float>(0, half, 0)
             let offset = UInt32(positions.count)
-            positions += [a * radius + low, a * radius + high, b * radius + low, b * radius + high,
-                          high, b * radius + high, a * radius + high,
-                          low, a * radius + low, b * radius + low]
+            let ax: Float = a.x * radius
+            let az: Float = a.z * radius
+            let bx: Float = b.x * radius
+            let bz: Float = b.z * radius
+            let lowerA = SIMD3<Float>(ax, -half, az)
+            let upperA = SIMD3<Float>(ax, half, az)
+            let lowerB = SIMD3<Float>(bx, -half, bz)
+            let upperB = SIMD3<Float>(bx, half, bz)
+            positions.append(contentsOf: [lowerA, upperA, lowerB, upperB, high, upperB,
+                                          upperA, low, lowerA, lowerB])
             let topNormal = SIMD3<Float>(0, 1, 0)
             let bottomNormal = SIMD3<Float>(0, -1, 0)
             normals.append(contentsOf: [a, a, b, b, topNormal, topNormal, topNormal,
