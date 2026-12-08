@@ -20,8 +20,12 @@ struct CityWARScreen: View {
     @State private var floorHint = false
     @State private var hasPlacedItems = false
     @State private var confirmClear = false
+    @State private var mode = Mode.place
+    @State private var measure = CityWPointMeasure()
     @State private var roomFrame: CityWScannedFrame?
     @State private var saveResult: SaveResult?
+
+    enum Mode: Hashable { case place, measure }
 
     struct SaveResult: Identifiable {
         var id = UUID()
@@ -41,7 +45,7 @@ struct CityWARScreen: View {
             if let session, !scanning {
                 CityWARCamera(session: session, product: chosen ?? product, command: command, selected: $hasSelection,
                                floorHint: $floorHint, hasPlacedItems: $hasPlacedItems,
-                               roomFrame: roomFrame, onSave: save)
+                               roomFrame: roomFrame, onSave: save, mode: mode, measure: $measure)
                     .ignoresSafeArea()
             } else if unavailable {
                 Text("الكاميرا غير متاحة. تأكد من إذن الكاميرا في الإعدادات.")
@@ -53,45 +57,20 @@ struct CityWARScreen: View {
                     Spacer()
                     Text("Camera Room").bold()
                     if scanningAvailable && session != nil {
-                        Button("مسح LiDAR") { hasSelection = false; hasPlacedItems = false; floorHint = false; scanSize = nil; roomFrame = nil; scanning = true }
+                        Button("مسح LiDAR") { hasSelection = false; hasPlacedItems = false; floorHint = false; scanSize = nil; roomFrame = nil; measure = CityWPointMeasure(); scanning = true }
                     }
                 }.padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
                 Spacer()
                 if session != nil && !scanning {
                     VStack(alignment: .leading, spacing: 8) {
-                        if let scanSize { Text(scanSize).font(.caption) }
-                        if floorHint {
-                            Label("حرّك الكاميرا ببطء باتجاه الأرضية وحاول مرة ثانية.", systemImage: "viewfinder")
-                                .font(.caption).foregroundStyle(.orange)
-                        }
-                        Text((chosen ?? product).name).font(.headline)
-                        Text("اختر قطعة والمس الأرضية لإضافتها. اسحب القطعة لتحريكها.").font(.subheadline)
-                        ScrollView(.horizontal) {
-                            HStack {
-                                ForEach(CityWProduct.all.filter(\.official)) { item in
-                                    Button { chosen = item } label: {
-                                        Text(item.name).lineLimit(1)
-                                            .fontWeight((chosen ?? product).id == item.id ? .bold : .regular)
-                                    }.buttonStyle(.bordered)
-                                }
-                            }
-                        }
-                        HStack {
-                            Button { command = Command(action: .rotate) } label: { Label("تدوير", systemImage: "rotate.right") }
-                            Button(role: .destructive) { command = Command(action: .remove) } label: { Label("حذف", systemImage: "trash") }
-                        }.buttonStyle(.bordered).disabled(!hasSelection)
-                        if savedRooms != nil && hasPlacedItems {
-                            Button {
-                                command = Command(action: .save)
-                            } label: { Label("احفظ الترتيب", systemImage: "tray.and.arrow.down") }
-                                .buttonStyle(.borderedProminent).disabled(roomFrame == nil)
-                            if roomFrame == nil {
-                                Text("امسح الغرفة بـ LiDAR قبل حفظ مواضع القطع.").font(.caption)
-                            }
-                        }
-                        if hasPlacedItems {
-                            Button("حذف كل القطع", role: .destructive) { confirmClear = true }
-                                .font(.footnote)
+                        Picker("وضع الكاميرا", selection: $mode) {
+                            Text("ترتيب الأثاث").tag(Mode.place)
+                            Text("قياس المسافة").tag(Mode.measure)
+                        }.pickerStyle(.segmented).onChange(of: mode) { _, _ in floorHint = false }
+                        if mode == .measure {
+                            measureControls
+                        } else {
+                            placementControls
                         }
                     }.padding().frame(maxWidth: .infinity, alignment: .leading)
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
@@ -128,6 +107,68 @@ struct CityWARScreen: View {
         .onDisappear { if !scanning { session?.pause() } }
     }
 
+    @ViewBuilder private var placementControls: some View {
+        if let scanSize { Text(scanSize).font(.caption) }
+        if floorHint {
+            Label("حرّك الكاميرا ببطء باتجاه الأرضية وحاول مرة ثانية.", systemImage: "viewfinder")
+                .font(.caption).foregroundStyle(.orange)
+        }
+        Text((chosen ?? product).name).font(.headline)
+        Text("اختر قطعة والمس الأرضية لإضافتها. اسحب القطعة لتحريكها.").font(.subheadline)
+        ScrollView(.horizontal) {
+            HStack {
+                ForEach(CityWProduct.all.filter(\.official)) { item in
+                    Button { chosen = item } label: {
+                        Text(item.name).lineLimit(1)
+                            .fontWeight((chosen ?? product).id == item.id ? .bold : .regular)
+                    }.buttonStyle(.bordered)
+                }
+            }
+        }
+        HStack {
+            Button { command = Command(action: .rotate) } label: { Label("تدوير", systemImage: "rotate.right") }
+            Button(role: .destructive) { command = Command(action: .remove) } label: { Label("حذف", systemImage: "trash") }
+        }.buttonStyle(.bordered).disabled(!hasSelection)
+        if savedRooms != nil && hasPlacedItems {
+            Button {
+                command = Command(action: .save)
+            } label: { Label("احفظ الترتيب", systemImage: "tray.and.arrow.down") }
+                .buttonStyle(.borderedProminent).disabled(roomFrame == nil)
+            if roomFrame == nil {
+                Text("امسح الغرفة بـ LiDAR قبل حفظ مواضع القطع.").font(.caption)
+            }
+        }
+        if hasPlacedItems {
+            Button("حذف كل القطع", role: .destructive) { confirmClear = true }
+                .font(.footnote)
+        }
+    }
+
+    private var measureControls: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if floorHint {
+                Label("وجّه الكاميرا نحو سطح واضح واختر نقطة أبعد.", systemImage: "viewfinder")
+                    .font(.caption).foregroundStyle(.orange)
+            }
+            if let meters = measure.distance {
+                let centimeters = (meters * 100).formatted(.number.precision(.fractionLength(0)))
+                Text("المسافة ≈ " + centimeters + " سم")
+                    .font(.title2.monospacedDigit().bold())
+            } else {
+                Text(measure.start == nil ? "المس النقطة الأولى." : "المس النقطة الثانية.")
+                    .font(.headline)
+            }
+            Text("قياس تقريبي بالكاميرا. تأكد بمتر قبل الشراء.")
+                .font(.caption).foregroundStyle(.secondary)
+            if measure.start != nil {
+                Button("مسح القياس", systemImage: "arrow.counterclockwise") {
+                    measure = CityWPointMeasure()
+                    floorHint = false
+                }.buttonStyle(.bordered)
+            }
+        }
+    }
+
     private func save(_ room: CityWRoom?) {
         guard let room, let savedRooms else {
             saveResult = SaveResult(message: "حرّك القطع داخل حدود الغرفة وحاول مرة ثانية.")
@@ -151,13 +192,15 @@ private struct CityWARCamera: UIViewRepresentable {
     @Binding var hasPlacedItems: Bool
     let roomFrame: CityWScannedFrame?
     let onSave: (CityWRoom?) -> Void
+    let mode: CityWARScreen.Mode
+    @Binding var measure: CityWPointMeasure
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     func makeUIView(context: Context) -> ARView {
         let view = ARView(frame: .zero, cameraMode: .ar, automaticallyConfigureSession: false)
         view.session = session
         let config = ARWorldTrackingConfiguration()
-        config.planeDetection = .horizontal
+        config.planeDetection = [.horizontal, .vertical]
         let coaching = ARCoachingOverlayView()
         coaching.session = session
         coaching.goal = .horizontalPlane
@@ -182,7 +225,9 @@ private struct CityWARCamera: UIViewRepresentable {
 
     func updateUIView(_ view: ARView, context: Context) {
         let coordinator = context.coordinator
+        if coordinator.parent.mode != mode { coordinator.dragging = nil }
         coordinator.parent = self
+        coordinator.updateMeasure(in: view)
         guard coordinator.lastCommand != command.id else { return }
         coordinator.lastCommand = command.id
         switch command.action {
@@ -218,11 +263,48 @@ private struct CityWARCamera: UIViewRepresentable {
         var current: Entity?
         var dragging: Entity?
         var dragOffset: SIMD3<Float> = .zero
+        private let measurementAnchor = AnchorEntity(world: SIMD3<Float>.zero)
+        private var renderedMeasure = CityWPointMeasure()
         let root = AnchorEntity(world: SIMD3<Float>.zero)
 
         init(_ parent: CityWARCamera) {
             self.parent = parent
             lastCommand = parent.command.id
+        }
+
+        func updateMeasure(in view: ARView) {
+            measurementAnchor.isEnabled = parent.mode == .measure
+            guard renderedMeasure != parent.measure else { return }
+            renderedMeasure = parent.measure
+            for child in Array(measurementAnchor.children) { child.removeFromParent() }
+            guard let start = renderedMeasure.start else { return }
+            if measurementAnchor.scene == nil { view.scene.addAnchor(measurementAnchor) }
+            let material = SimpleMaterial(color: .systemTeal, isMetallic: false)
+            func vector(_ p: SIMD3<Double>) -> SIMD3<Float> {
+                SIMD3(Float(p.x), Float(p.y), Float(p.z))
+            }
+            for point in [renderedMeasure.start, renderedMeasure.end].compactMap({ $0 }) {
+                let marker = ModelEntity(mesh: .generateSphere(radius: 0.013), materials: [material])
+                measurementAnchor.addChild(marker)
+                marker.setPosition(vector(point), relativeTo: nil)
+            }
+            if let end = renderedMeasure.end, let distance = renderedMeasure.distance {
+                let delta = vector(end - start)
+                let segment = ModelEntity(
+                    mesh: .generateCylinder(height: Float(distance), radius: 0.004), materials: [material])
+                measurementAnchor.addChild(segment)
+                segment.setPosition(vector((start + end) / 2), relativeTo: nil)
+                segment.orientation = simd_quatf(from: [0, 1, 0], to: simd_normalize(delta))
+            }
+        }
+
+        private func measurePoint(at point: CGPoint, in view: ARView) {
+            let hit = view.raycast(from: point, allowing: .existingPlaneGeometry, alignment: .any).first
+                ?? view.raycast(from: point, allowing: .estimatedPlane, alignment: .any).first
+            guard let hit else { parent.floorHint = true; return }
+            let position = hit.worldTransform.columns.3
+            let world = SIMD3(Double(position.x), Double(position.y), Double(position.z))
+            parent.floorHint = !parent.measure.append(world)
         }
 
         func makeRoom() -> CityWRoom? {
@@ -263,6 +345,10 @@ private struct CityWARCamera: UIViewRepresentable {
         @objc func place(_ gesture: UITapGestureRecognizer) {
             guard let view = gesture.view as? ARView else { return }
             let point = gesture.location(in: view)
+            if parent.mode == .measure {
+                measurePoint(at: point, in: view)
+                return
+            }
             if let hit = item(at: point, in: view) {
                 current = hit
                 parent.selected = true
@@ -293,7 +379,7 @@ private struct CityWARCamera: UIViewRepresentable {
         }
 
         @objc func drag(_ gesture: UIPanGestureRecognizer) {
-            guard let view = gesture.view as? ARView else { return }
+            guard parent.mode == .place, let view = gesture.view as? ARView else { return }
             let point = gesture.location(in: view)
             switch gesture.state {
             case .began:

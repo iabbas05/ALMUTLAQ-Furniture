@@ -78,3 +78,28 @@ enum CityWRoomGeometry {
         return CityWScannedFrame(width: width, depth: depth, center: center, widthAxis: u)
     }
 }
+
+struct CityWPointMeasure: Equatable {
+    private(set) var start: SIMD3<Double>?
+    private(set) var end: SIMD3<Double>?
+
+    var distance: Double? {
+        guard let start, let end else { return nil }
+        let offset = end - start
+        return hypot(hypot(offset.x, offset.y), offset.z)
+    }
+
+    @discardableResult
+    mutating func append(_ point: SIMD3<Double>) -> Bool {
+        guard point.x.isFinite, point.y.isFinite, point.z.isFinite else { return false }
+        if let start, end == nil {
+            let offset = point - start
+            guard hypot(hypot(offset.x, offset.y), offset.z) >= 0.01 else { return false }
+            end = point
+        } else {
+            start = point
+            end = nil
+        }
+        return true
+    }
+}

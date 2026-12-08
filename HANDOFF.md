@@ -1,3 +1,7 @@
+# CityW 0.14
+
+Camera Room adds an ARKit two-point measuring mode inspired by protocorn/AR-Furniture-App. Detect horizontal and vertical surfaces, place two markers and display the straight-line 3D distance in centimeters. Measurements are estimates. Switching back to placement preserves furniture. Swift checks exercise first point, near-duplicate rejection, 3D distance and restart on the third point. Device acceptance remains pending.
+
 # CityW 0.13
 
 Camera Room now saves the arrangement from a successful rectangular LiDAR scan into the existing planner. Coordinates and heading are relative to the scanned walls. Items extending outside the room must be moved before saving. PICO sharing uses the existing room export. Tests cover transformed center, heading and item bounds. Device acceptance remains pending.

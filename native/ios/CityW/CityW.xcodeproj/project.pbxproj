@@ -173,8 +173,8 @@
 				"SWIFT_VERSION" = "5.0";
 				"INFOPLIST_FILE" = "Info.plist";
 				"TARGETED_DEVICE_FAMILY" = "1,2";
-				"CURRENT_PROJECT_VERSION" = "13";
-				"MARKETING_VERSION" = "0.13";
+				"CURRENT_PROJECT_VERSION" = "14";
+				"MARKETING_VERSION" = "0.14";
 				"CODE_SIGN_STYLE" = "Automatic";
 				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
 			};
@@ -188,8 +188,8 @@
 				"SWIFT_VERSION" = "5.0";
 				"INFOPLIST_FILE" = "Info.plist";
 				"TARGETED_DEVICE_FAMILY" = "1,2";
-				"CURRENT_PROJECT_VERSION" = "13";
-				"MARKETING_VERSION" = "0.13";
+				"CURRENT_PROJECT_VERSION" = "14";
+				"MARKETING_VERSION" = "0.14";
 				"CODE_SIGN_STYLE" = "Automatic";
 			};
 		};

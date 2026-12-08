@@ -71,6 +71,13 @@ struct SavedRoomsCheck {
         precondition(CityWRoomGeometry.rectangle(Array(rectangle.dropLast())) == nil)
         precondition(CityWRoomGeometry.rectangle(polygon([[0, 0], [4.8, 0], [4.8, 2], [2, 2], [2, 3.6], [0, 3.6]])) == nil)
         precondition(CityWRoomGeometry.rectangle(polygon([[0, 0], [4.8, 0], [4, 3.6], [0, 3.6]])) == nil)
-        print("PASS: accept rotated rectangle; reject incomplete and irregular footprints")
+        var measure = CityWPointMeasure()
+        precondition(!measure.append(SIMD3(.nan, 0, 0)))
+        precondition(measure.append([2, 3, 4]) && measure.distance == nil)
+        precondition(!measure.append([2.001, 3, 4]))
+        precondition(measure.append([5, 7, 16]) && measure.distance == 13)
+        precondition(measure.append([1, 1, 1]) && measure.distance == nil)
+        print("PASS: rotated room, bounds, and two-point 3D measurement")
+
     }
 }
