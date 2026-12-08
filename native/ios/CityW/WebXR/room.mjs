@@ -46,7 +46,28 @@ async function openRoom(room) {
         placed.rotation.y = T.MathUtils.degToRad(item.rotationDegrees % 360);
         model.add(placed);
     }
+    const path = new T.Group();
+    path.name = 'CityW floor route';
+    for (const [index, p] of room.route.entries()) {
+        const endpoint = index === 0 || index === room.route.length - 1;
+        const marker = mesh([.13, .04, .13], [p.x, .026, p.z],
+                            endpoint ? '#178c82' : '#248c87', 0, true);
+        marker.name = index === 0 ? 'Route start' : index === room.route.length - 1 ? 'Route end' : 'Waypoint ' + index;
+        path.add(marker);
+        if (index === 0) continue;
+        const previous = room.route[index - 1];
+        const dx = p.x - previous.x, dz = p.z - previous.z;
+        const length = Math.hypot(dx, dz);
+        if (length > 0.001) {
+            const line = mesh([length, .012, .035],
+                              [(p.x + previous.x) / 2, .014, (p.z + previous.z) / 2], '#248c87');
+            line.rotation.y = Math.atan2(-dz, dx);
+            path.add(line);
+        }
+    }
+    model.add(path);
     scene.add(model);
+    bindExport(model, status);
     const span = Math.max(width, depth);
     const target = document.querySelector('#preview');
     const camera = new T.PerspectiveCamera(46, 1, .03, 400);
@@ -88,5 +109,29 @@ async function openRoom(room) {
             status.textContent = 'تعذّر تشغيل VR. جرّب فتح الرابط في PICO Browser.';
             button.disabled = false;
         }
+    });
+}
+
+
+function bindExport(model, status) {
+    const button = document.querySelector('#export');
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+        button.disabled = true;
+        try {
+            const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
+            const snapshot = model.clone();
+            snapshot.position.set(0, 0, 0);
+            const bytes = await new GLTFExporter().parseAsync(snapshot, { binary: true });
+            const url = URL.createObjectURL(new Blob([bytes], { type: 'model/gltf-binary' }));
+            const download = document.createElement('a');
+            download.href = url;
+            download.download = 'CityW-Room.glb';
+            download.click();
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
+        } catch (error) {
+            status.textContent = 'تعذّر تصدير الغرفة. حاول مرة ثانية.';
+            console.error(error);
+        } finally { button.disabled = false; }
     });
 }

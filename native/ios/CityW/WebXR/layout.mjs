@@ -9,6 +9,10 @@ export function decodeRoom(hash) {
     if (!value || value.version !== 1 || !within(value.width, .5, 100) || !within(value.depth, .5, 100) ||
         !Array.isArray(value.placements) || value.placements.length > 60 || !value.models ||
         typeof value.models !== 'object' || Array.isArray(value.models) || Object.keys(value.models).length > 12) throw Error('layout');
+    if (value.route == null) value.route = [];
+    if (!Array.isArray(value.route) || value.route.length > 30 ||
+        value.route.some(p => !p || !within(p.x, -value.width / 2, value.width / 2) ||
+                             !within(p.z, -value.depth / 2, value.depth / 2))) throw Error('route');
     for (const item of value.placements) {
         if (!item || typeof item.sku !== 'string' || !Object.hasOwn(value.models, item.sku) ||
             !within(item.xMeters, -value.width / 2, value.width / 2) ||

@@ -318,6 +318,7 @@ private struct CityWMeasurements: View {
     }
 
     private var piecesFit: Bool {
+        CityWRoutePoint.fits(room.route ?? [], width: room.widthMeters, depth: room.depthMeters) &&
         room.placements.allSatisfy { placement in
             guard let product = CityWProduct.product(placement.sku) else { return true }
             let angle = placement.rotationDegrees * .pi / 180
@@ -380,6 +381,19 @@ private struct CityWRoomScene: UIViewRepresentable {
         let scene = SCNScene()
         let width = min(100, max(0.5, room.widthMeters.isFinite ? room.widthMeters : 4.8))
         let depth = min(100, max(0.5, room.depthMeters.isFinite ? room.depthMeters : 3.6))
+        let route = room.route ?? []
+        for point in route {
+            let marker = box(0.084, 0.035, 0.084, .systemTeal, 0.012)
+            marker.position = SCNVector3(Float(point.x), 0.025, Float(point.z))
+            scene.rootNode.addChildNode(marker)
+        }
+        for (a, b) in zip(route, route.dropFirst()) {
+            let dx = b.x - a.x, dz = b.z - a.z
+            let link = box(hypot(dx, dz), 0.015, 0.026, .systemTeal)
+            link.position = SCNVector3(Float((a.x + b.x) / 2), 0.02, Float((a.z + b.z) / 2))
+            link.eulerAngles.y = Float(atan2(-dz, dx))
+            scene.rootNode.addChildNode(link)
+        }
         let floor = box(width, 0.1, depth, UIColor(red: 0.67, green: 0.51, blue: 0.36, alpha: 1))
         floor.name = "floor"
         floor.position.y = -0.05

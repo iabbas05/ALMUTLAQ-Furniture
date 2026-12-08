@@ -8,12 +8,24 @@ struct CityWPlacement: Codable, Equatable {
     var rotationDegrees: Double
 }
 
+struct CityWRoutePoint: Codable, Equatable {
+    let x: Double
+    let z: Double
+
+    static func fits(_ route: [Self], width: Double, depth: Double) -> Bool {
+        route.count <= 30 && route.allSatisfy {
+            abs($0.x) <= width / 2 && abs($0.z) <= depth / 2
+        }
+    }
+}
+
 struct CityWRoom: Identifiable, Codable, Equatable {
     var id = UUID()
     var name: String
     var widthMeters: Double
     var depthMeters: Double
     var placements: [CityWPlacement] = []
+    var route: [CityWRoutePoint]? = nil
     var updatedAt = Date()
 }
 
@@ -38,6 +50,7 @@ final class CityWSavedRooms: ObservableObject {
         guard !room.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               (0.5...100).contains(room.widthMeters),
               (0.5...100).contains(room.depthMeters),
+              CityWRoutePoint.fits(room.route ?? [], width: room.widthMeters, depth: room.depthMeters),
               room.placements.allSatisfy({
                   !$0.sku.isEmpty && $0.xMeters.isFinite && $0.zMeters.isFinite &&
                   $0.rotationDegrees.isFinite

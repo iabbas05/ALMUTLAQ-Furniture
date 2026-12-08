@@ -22,10 +22,11 @@ struct CityWARScreen: View {
     @State private var confirmClear = false
     @State private var mode = Mode.place
     @State private var measure = CityWPointMeasure()
+    @State private var route: [SIMD3<Float>] = []
     @State private var roomFrame: CityWScannedFrame?
     @State private var saveResult: SaveResult?
 
-    enum Mode: Hashable { case place, measure }
+    enum Mode: Hashable { case place, measure, route }
 
     struct SaveResult: Identifiable {
         var id = UUID()
@@ -45,7 +46,7 @@ struct CityWARScreen: View {
             if let session, !scanning {
                 CityWARCamera(session: session, product: chosen ?? product, command: command, selected: $hasSelection,
                                floorHint: $floorHint, hasPlacedItems: $hasPlacedItems,
-                               roomFrame: roomFrame, onSave: save, mode: mode, measure: $measure)
+                               roomFrame: roomFrame, onSave: save, mode: mode, measure: $measure, route: $route)
                     .ignoresSafeArea()
             } else if unavailable {
                 Text("الكاميرا غير متاحة. تأكد من إذن الكاميرا في الإعدادات.")
@@ -57,7 +58,7 @@ struct CityWARScreen: View {
                     Spacer()
                     Text("Camera Room").bold()
                     if scanningAvailable && session != nil {
-                        Button("مسح LiDAR") { hasSelection = false; hasPlacedItems = false; floorHint = false; scanSize = nil; roomFrame = nil; measure = CityWPointMeasure(); scanning = true }
+                        Button("مسح LiDAR") { hasSelection = false; hasPlacedItems = false; floorHint = false; scanSize = nil; roomFrame = nil; measure = CityWPointMeasure(); route = []; scanning = true }
                     }
                 }.padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
                 Spacer()
@@ -66,9 +67,12 @@ struct CityWARScreen: View {
                         Picker("وضع الكاميرا", selection: $mode) {
                             Text("ترتيب الأثاث").tag(Mode.place)
                             Text("قياس المسافة").tag(Mode.measure)
+                            if savedRooms != nil { Text("المسار").tag(Mode.route) }
                         }.pickerStyle(.segmented).onChange(of: mode) { _, _ in floorHint = false }
                         if mode == .measure {
                             measureControls
+                        } else if mode == .route {
+                            routeControls
                         } else {
                             placementControls
                         }
@@ -169,9 +173,31 @@ struct CityWARScreen: View {
         }
     }
 
+    private var routeControls: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if roomFrame == nil {
+                Text("امسح الغرفة المستطيلة بـ LiDAR عشان تحفظ المسار بالإحداثيات الصحيحة.")
+            } else if floorHint {
+                Text("اختر نقطة على الأرضية داخل حدود الغرفة.")
+            } else {
+                Text("المس الأرضية بالترتيب من نقطة البداية إلى الوجهة.")
+            }
+            LabeledContent("نقاط المسار", value: route.count.formatted()).font(.subheadline)
+            HStack {
+                Button("تراجع", systemImage: "arrow.uturn.backward") {
+                    route.removeLast()
+                    floorHint = false
+                }.disabled(route.isEmpty)
+                Button("احفظ التصميم", systemImage: "square.and.arrow.down") {
+                    command = Command(action: .save)
+                }.disabled(route.count < 2)
+            }.buttonStyle(.bordered)
+        }.font(.callout)
+    }
+
     private func save(_ room: CityWRoom?) {
         guard let room, let savedRooms else {
-            saveResult = SaveResult(message: "حرّك القطع داخل حدود الغرفة وحاول مرة ثانية.")
+            saveResult = SaveResult(message: "تأكد إن القطع والمسار داخل حدود الغرفة وحاول مرة ثانية.")
             return
         }
         do {
@@ -194,6 +220,7 @@ private struct CityWARCamera: UIViewRepresentable {
     let onSave: (CityWRoom?) -> Void
     let mode: CityWARScreen.Mode
     @Binding var measure: CityWPointMeasure
+    @Binding var route: [SIMD3<Float>]
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     func makeUIView(context: Context) -> ARView {
@@ -228,6 +255,7 @@ private struct CityWARCamera: UIViewRepresentable {
         if coordinator.parent.mode != mode { coordinator.dragging = nil }
         coordinator.parent = self
         coordinator.updateMeasure(in: view)
+        coordinator.updateRoute(in: view)
         guard coordinator.lastCommand != command.id else { return }
         coordinator.lastCommand = command.id
         switch command.action {
@@ -265,6 +293,8 @@ private struct CityWARCamera: UIViewRepresentable {
         var dragOffset: SIMD3<Float> = .zero
         private let measurementAnchor = AnchorEntity(world: SIMD3<Float>.zero)
         private var renderedMeasure = CityWPointMeasure()
+        private let routeAnchor = AnchorEntity(world: SIMD3<Float>.zero)
+        private var renderedRoute: [SIMD3<Float>] = []
         let root = AnchorEntity(world: SIMD3<Float>.zero)
 
         init(_ parent: CityWARCamera) {
@@ -307,8 +337,48 @@ private struct CityWARCamera: UIViewRepresentable {
             parent.floorHint = !parent.measure.append(world)
         }
 
+        func updateRoute(in view: ARView) {
+            routeAnchor.isEnabled = parent.mode == .route
+            guard renderedRoute != parent.route else { return }
+            renderedRoute = parent.route
+            for child in Array(routeAnchor.children) { child.removeFromParent() }
+            guard !renderedRoute.isEmpty else { return }
+            if routeAnchor.scene == nil { view.scene.addAnchor(routeAnchor) }
+            let material = SimpleMaterial(color: .systemTeal, isMetallic: false)
+            let elevation = SIMD3<Float>(0, 0.025, 0)
+            for point in renderedRoute {
+                let marker = ModelEntity(mesh: .generateSphere(radius: 0.035), materials: [material])
+                routeAnchor.addChild(marker)
+                marker.setPosition(point + elevation, relativeTo: nil)
+            }
+            for (a, b) in zip(renderedRoute, renderedRoute.dropFirst()) {
+                let delta = b - a
+                let length = simd_length(delta)
+                guard length >= 0.05 else { continue }
+                let segment = ModelEntity(mesh: .generateCylinder(height: length, radius: 0.012),
+                                          materials: [material])
+                routeAnchor.addChild(segment)
+                segment.setPosition((a + b) / 2 + elevation, relativeTo: nil)
+                segment.orientation = simd_quatf(from: [0, 1, 0], to: delta / length)
+            }
+        }
+
+        private func addRoutePoint(at tap: CGPoint, in view: ARView) {
+            guard let frame = parent.roomFrame, parent.route.count < 30,
+                  var world = floor(at: tap, in: view) else { parent.floorHint = true; return }
+            let point = frame.localPoint(SIMD2(Double(world.x), Double(world.z)))
+            guard abs(point.x) <= frame.width / 2, abs(point.y) <= frame.depth / 2 else {
+                parent.floorHint = true
+                return
+            }
+            if let first = parent.route.first { world.y = first.y }
+            if let last = parent.route.last, simd_distance(last, world) < 0.05 { return }
+            parent.route.append(world)
+            parent.floorHint = false
+        }
+
         func makeRoom() -> CityWRoom? {
-            guard let frame = parent.roomFrame, !root.children.isEmpty else { return nil }
+            guard let frame = parent.roomFrame, (!root.children.isEmpty || parent.route.count >= 2) else { return nil }
             var placements: [CityWPlacement] = []
             for item in root.children {
                 guard let product = CityWProduct.product(item.name) else { return nil }
@@ -321,8 +391,13 @@ private struct CityWARCamera: UIViewRepresentable {
                 placements.append(CityWPlacement(sku: product.id, xMeters: point.x, zMeters: point.y,
                                                  rotationDegrees: yaw * 180 / .pi))
             }
+            let route = parent.route.map { point in
+                let local = frame.localPoint(SIMD2(Double(point.x), Double(point.z)))
+                return CityWRoutePoint(x: local.x, z: local.y)
+            }
             return CityWRoom(name: "غرفة من الكاميرا", widthMeters: frame.width,
-                             depthMeters: frame.depth, placements: placements)
+                             depthMeters: frame.depth, placements: placements,
+                             route: route.count >= 2 ? route : nil)
         }
 
         private func item(at point: CGPoint, in view: ARView) -> Entity? {
@@ -345,6 +420,10 @@ private struct CityWARCamera: UIViewRepresentable {
         @objc func place(_ gesture: UITapGestureRecognizer) {
             guard let view = gesture.view as? ARView else { return }
             let point = gesture.location(in: view)
+            if parent.mode == .route {
+                addRoutePoint(at: point, in: view)
+                return
+            }
             if parent.mode == .measure {
                 measurePoint(at: point, in: view)
                 return

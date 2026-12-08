@@ -13,12 +13,15 @@ struct SavedRoomsCheck {
         let placement = CityWPlacement(sku: "DEMO-01", xMeters: 0.8, zMeters: -1.1, rotationDegrees: 30)
         var first = CityWRoom(name: "غرفة المعيشة", widthMeters: 4.8, depthMeters: 3.6, placements: [placement])
         let second = CityWRoom(name: "غرفة ثانية", widthMeters: 3.2, depthMeters: 4.1)
+        first.route = [CityWRoutePoint(x: -1, z: 0.3), CityWRoutePoint(x: 1, z: -0.4)]
         try store.save(first)
         try store.save(second)
 
         let reopened = try CityWSavedRooms(directory: folder)
         precondition(reopened.rooms.map(\.id) == [second.id, first.id])
         precondition(reopened.rooms[1].placements == [placement])
+        precondition(reopened.rooms[1].route == first.route)
+        precondition(reopened.rooms[0].route == nil)
 
         first.name = "غرفة المعيشة بعد التعديل"
         first.placements[0].rotationDegrees = 60
@@ -29,6 +32,12 @@ struct SavedRoomsCheck {
         precondition(updated.rooms[0].placements == first.placements)
 
         let snapshot = updated.rooms
+        var outsideRoute = first
+        outsideRoute.route = [CityWRoutePoint(x: 25, z: 0)]
+        do {
+            try updated.save(outsideRoute)
+            preconditionFailure("Outside route was saved")
+        } catch CityWRoomError.invalidDesign {}
         first.widthMeters = .nan
         do {
             try updated.save(first)

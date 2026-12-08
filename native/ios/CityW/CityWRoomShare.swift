@@ -12,12 +12,14 @@ struct CityWRoomLink: Encodable {
     let width: Double
     let depth: Double
     let placements: [CityWPlacement]
+    let route: [CityWRoutePoint]?
     let models: [String: [Part]]
 
     init(room: CityWRoom) {
         width = room.widthMeters
         depth = room.depthMeters
         placements = room.placements
+        route = room.route
         models = Dictionary(uniqueKeysWithValues: Set(room.placements.map(\.sku)).compactMap { sku in
             guard let product = CityWProduct.product(sku) else { return nil }
             return (sku, CityWFurniture.parts(product).map { part in
@@ -33,13 +35,14 @@ struct CityWRoomLink: Encodable {
         })
     }
 
-    enum CodingKeys: String, CodingKey { case version, width, depth, placements, models }
+    enum CodingKeys: String, CodingKey { case version, width, depth, placements, models, route }
 
     func url(base: String) -> URL? {
         guard var target = URLComponents(string: base.trimmingCharacters(in: .whitespacesAndNewlines)),
               target.scheme?.lowercased() == "https", target.host != nil,
               target.user == nil, target.password == nil, target.query == nil, target.fragment == nil,
               (0.5...100).contains(width), (0.5...100).contains(depth), placements.count <= 60,
+              CityWRoutePoint.fits(route ?? [], width: width, depth: depth),
               placements.allSatisfy({ placement in
                   models[placement.sku] != nil &&
                   abs(placement.xMeters) <= width / 2 &&
